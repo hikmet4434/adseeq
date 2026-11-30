@@ -1,5 +1,6 @@
 "use client";
 
+import Script from "next/script";
 import { LinkButton } from "@/components/ui/button";
 import { BrandLogo } from "@/components/brand-logo";
 import { homeFaq, homeStructuredData, serializeJsonLd } from "@/lib/seo";
@@ -10,6 +11,7 @@ export default function LandingPage() {
 
   return (
     <main className="min-h-screen overflow-hidden bg-[radial-gradient(circle_at_top_left,#ddd6fe,transparent_35%),#f8fafc]">
+      <Script src="/site-visit-preference.js" strategy="afterInteractive" data-site-origin="https://adseeq.com" data-public-paths="/" data-context="server" />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(homeStructuredData) }}
