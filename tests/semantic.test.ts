@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { cosine, l2normalize, isSemanticEnabled, embed } from "../src/lib/semantic/embeddings";
-import { combineHits, kmeans, topKeywords, sortResults, type SemanticResult } from "../src/lib/semantic/search";
+import { combineHits, kmeans, relevanceCut, topKeywords, sortResults, type SemanticResult } from "../src/lib/semantic/search";
 import { rankRows } from "../src/lib/semantic/store";
 import { adJobs, adImageUrl, hashOf, isEntityType, tiktokJobs } from "../src/lib/semantic/sources";
 import { decodeBase64Image, imageBufferToDataUri, stableImageKey } from "../src/lib/semantic/image";
@@ -51,6 +51,12 @@ test("combineHits: max ve ağırlıklı birleştirme kayıt başına tek sonuç 
   assert.equal(weighted[0].entityId, "a");
 });
 
+test("göreli eşik ilgisiz kuyruğu keser", () => {
+  const cut = relevanceCut([{ score: 0.68 }, { score: 0.58 }, { score: 0.49 }, { score: 0.38 }]);
+  assert.deepEqual(cut.map((c) => c.score), [0.68, 0.58]);
+  assert.deepEqual(relevanceCut([]), []);
+});
+
 test("rankRows tür/modality filtresine uyar ve kaynak kaydı dışlar", () => {
   const rows = [
     { entityType: "ad" as const, entityId: "x", modality: "image" as const, vec: Float32Array.from(l2normalize([1, 0])) },
@@ -91,6 +97,8 @@ test("reklam ve TikTok kayıtlarından metin + görsel işi üretilir; video iç
   assert.deepEqual(tiktok.map((j) => j.modality), ["text"]);
   // İmza parametresi değişse de görsel hash'i aynı kalır.
   assert.equal(hashOf(stableImageKey("https://cdn.x.com/p/1.jpg?oe=1&sig=a")), hashOf(stableImageKey("https://cdn.x.com/p/1.jpg?oe=2&sig=b")));
+  assert.notEqual(stableImageKey("https://placehold.co/640x480?text=A"), stableImageKey("https://placehold.co/640x480?text=B"));
+  assert.equal(stableImageKey("https://scontent.xx.fbcdn.net/v/t1/a.jpg?stp=dst-jpg&_nc_cat=1&oh=x&oe=AB"), "scontent.xx.fbcdn.net/v/t1/a.jpg?stp=dst-jpg");
 });
 
 test("filtre ve tür ayrıştırma güvenli varsayılanlar kullanır", () => {

@@ -93,6 +93,17 @@ export function combineHits(parts: Array<{ hits: VectorHit[]; weight: number }>,
     .sort((a, b) => b.score - a.score);
 }
 
+/**
+ * İlgisiz kuyruğu keser: en iyi skorun %75'inin altında kalan adaylar elenir.
+ * Mutlak eşik yerine göreli eşik kullanılır; metin-metin ve görsel-metin skorlarının ölçeği farklıdır.
+ */
+export function relevanceCut<T extends { score: number }>(candidates: T[], ratio = 0.75): T[] {
+  if (!candidates.length) return candidates;
+  const top = candidates[0].score;
+  if (!(top > 0)) return candidates;
+  return candidates.filter((candidate) => candidate.score >= top * ratio);
+}
+
 function clip(value: string | null | undefined, max = 280) {
   if (!value) return null;
   const text = value.replace(/\s+/g, " ").trim();
@@ -248,7 +259,7 @@ export async function semanticSearch(params: { query?: string; imageDataUri?: st
     const vec = await embedOne(params.query);
     parts.push({ hits: await nearest(vec, { types: params.types, modalities: ["text", "image"], limit: pool }), weight: 1 });
   }
-  const candidates = combineHits(parts, params.imageDataUri && params.query ? "weighted" : "max");
+  const candidates = relevanceCut(combineHits(parts, params.imageDataUri && params.query ? "weighted" : "max"));
   const results = await hydrate(candidates, params.filters);
   return sortResults(results, params.sort || "similarity").slice(0, params.limit);
 }

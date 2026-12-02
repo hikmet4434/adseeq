@@ -29,14 +29,20 @@ export async function semanticGate(request: Request, options: { consumeQuota?: b
   if (limited) return { ok: false, response: limited };
   const user = await currentUser();
   if (!user) return { ok: false, response: NextResponse.json({ error: "UNAUTHORIZED", message: "Oturum açmanız gerekiyor." }, { status: 401 }) };
-  if (options.consumeQuota !== false && user.role !== "ADMIN") {
-    const plan = planFromUser(user as never);
-    const quota = await checkAndConsumeQuota({ userId: user.id, plan, metric: "ads_search_daily" });
-    if (!quota.allowed) {
-      return { ok: false, response: NextResponse.json({ error: "QUOTA_EXCEEDED", message: "Günlük arama hakkınız doldu. Planınızı yükselterek devam edebilirsiniz.", usage: quota, upgradeRequired: true }, { status: 403 }) };
-    }
+  if (options.consumeQuota !== false) {
+    const quotaResponse = await consumeSemanticQuota(user);
+    if (quotaResponse) return { ok: false, response: quotaResponse };
   }
   return { ok: true, user, paid: hasPaidPlan(user as never) };
+}
+
+/** Arama kotasından 1 birim düşer (yöneticiler hariç). Kota dolmuşsa hazır 403 yanıtı döner. */
+export async function consumeSemanticQuota(user: GateOk["user"]): Promise<Response | null> {
+  if (user.role === "ADMIN") return null;
+  const plan = planFromUser(user as never);
+  const quota = await checkAndConsumeQuota({ userId: user.id, plan, metric: "ads_search_daily" });
+  if (quota.allowed) return null;
+  return NextResponse.json({ error: "QUOTA_EXCEEDED", message: "Günlük arama hakkınız doldu. Planınızı yükselterek devam edebilirsiniz.", usage: quota, upgradeRequired: true }, { status: 403 });
 }
 
 export function parseTypes(value: unknown, fallback: EntityType[] = ENTITY_TYPES): EntityType[] {

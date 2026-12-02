@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { badRequest, maskForPlan, parseFilters, parseLimit, parseSort, parseTypes, semanticGate } from "@/lib/semantic/api";
+import { badRequest, consumeSemanticQuota, maskForPlan, parseFilters, parseLimit, parseSort, parseTypes, semanticGate } from "@/lib/semantic/api";
 import { decodeBase64Image, imageBufferToDataUri, imageUrlToDataUri } from "@/lib/semantic/image";
 import { classicSearch, semanticSearch } from "@/lib/semantic/search";
 
@@ -45,8 +45,8 @@ export async function POST(request: Request) {
   }
 
   // Doğrulama geçtikten sonra kota düşülür.
-  const quotaGate = await semanticGate(request, { consumeQuota: true });
-  if (!quotaGate.ok) return quotaGate.response;
+  const quotaResponse = await consumeSemanticQuota(gate.user);
+  if (quotaResponse) return quotaResponse;
 
   const types = parseTypes(body.types);
   const filters = parseFilters(body.filters as Record<string, unknown>);

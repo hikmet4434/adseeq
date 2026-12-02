@@ -115,11 +115,15 @@ export async function imageUrlToDataUri(url: string) {
   return imageBufferToDataUri(await fetchImageBuffer(url));
 }
 
-/** İmzalı CDN adresinde imza değişse de aynı görsel aynı hash'i alsın. */
+const VOLATILE_PARAM = /^(oe|oh|_nc_.*|efg|ccb|expires|signature|sig|hmac|token|policy|key-pair-id|x-amz-.*|x-goog-.*|x-expires|x-signature)$/i;
+
+/** İmzalı CDN adresinde imza/süre parametreleri değişse de aynı görsel aynı hash'i alsın. */
 export function stableImageKey(urlValue: string) {
   try {
     const url = new URL(urlValue);
-    return `${url.hostname}${url.pathname}`;
+    const kept = [...url.searchParams.entries()].filter(([key]) => !VOLATILE_PARAM.test(key)).sort(([a], [b]) => a.localeCompare(b));
+    const query = kept.length ? `?${new URLSearchParams(kept).toString()}` : "";
+    return `${url.hostname}${url.pathname}${query}`;
   } catch {
     return urlValue;
   }

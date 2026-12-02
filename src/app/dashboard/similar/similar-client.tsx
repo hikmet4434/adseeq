@@ -205,17 +205,17 @@ export function SimilarClient({ countries, seed: initialSeed, initialQuery }: {
           ))}
         </div>
 
-        <div className="mt-3 grid gap-3 md:grid-cols-[180px_auto_auto_180px_160px] md:items-center">
-          <select value={country} onChange={(event) => setCountry(event.target.value)} aria-label={t("semantic.filter.country")} className="rounded-2xl border border-slate-200 px-4 py-3">
+        <div className="mt-3 flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center">
+          <select value={country} onChange={(event) => setCountry(event.target.value)} aria-label={t("semantic.filter.country")} className="rounded-2xl border border-slate-200 px-4 py-3 md:w-48">
             {countries.map(([code, label]) => <option key={code} value={code}>{label}</option>)}
           </select>
           <label className="flex items-center gap-2 text-sm font-semibold text-slate-700"><input type="checkbox" checked={winnersOnly} onChange={(event) => setWinnersOnly(event.target.checked)} />{t("semantic.filter.winnersOnly")}</label>
           <label className="flex items-center gap-2 text-sm font-semibold text-slate-700"><input type="checkbox" checked={activeOnly} onChange={(event) => setActiveOnly(event.target.checked)} />{t("semantic.filter.activeOnly")}</label>
-          <select value={sort} onChange={(event) => setSort(event.target.value as "similarity" | "performance")} aria-label={t("semantic.sort")} className="rounded-2xl border border-slate-200 px-4 py-3">
+          <select value={sort} onChange={(event) => setSort(event.target.value as "similarity" | "performance")} aria-label={t("semantic.sort")} className="rounded-2xl border border-slate-200 px-4 py-3 md:ml-auto md:w-48">
             <option value="similarity">{t("semantic.sort.similarity")}</option>
             <option value="performance">{t("semantic.sort.performance")}</option>
           </select>
-          <button disabled={busy} className="rounded-2xl bg-slate-950 px-4 py-3 font-bold text-white disabled:opacity-50">{busy ? t("semantic.searching") : t("semantic.search")}</button>
+          <button disabled={busy} className="rounded-2xl bg-slate-950 px-6 py-3 font-bold text-white disabled:opacity-50">{busy ? t("semantic.searching") : t("semantic.search")}</button>
         </div>
       </form>
 
@@ -279,7 +279,7 @@ export function SimilarClient({ countries, seed: initialSeed, initialQuery }: {
                   {group.index === 0 && <p className="mt-2 text-sm font-semibold text-emerald-700">{t("semantic.groups.best")}</p>}
                   <div className="mt-4 flex gap-3 overflow-x-auto pb-2">
                     {group.members.map((member) => (
-                      <div key={member.id} className="w-64 shrink-0">
+                      <div key={member.id} className="w-72 shrink-0">
                         <SemanticResultCard row={{ ...member, score: null }} compact onFindSimilar={(target) => void runSimilar({ type: target.type, id: target.id, title: target.title })} />
                       </div>
                     ))}

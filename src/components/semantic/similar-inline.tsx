@@ -41,7 +41,7 @@ export function SimilarInline({ type, id, targets, labelKey = "semantic.similarA
           {!busy && rows && rows.length > 0 && (
             <>
               <div className="flex gap-3 overflow-x-auto pb-2">
-                {rows.map((row) => <div key={`${row.type}-${row.id}`} className="w-64 shrink-0"><SemanticResultCard row={row} compact /></div>)}
+                {rows.map((row) => <div key={`${row.type}-${row.id}`} className="w-72 shrink-0"><SemanticResultCard row={row} compact /></div>)}
               </div>
               <Link href={similarHref({ type, id })} className="mt-1 inline-block text-xs font-bold text-violet-700">{t("semantic.seeAll")}</Link>
             </>
