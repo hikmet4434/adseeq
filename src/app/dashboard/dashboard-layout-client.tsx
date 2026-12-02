@@ -16,7 +16,7 @@ export function DashboardLayoutClient({ user, nav, planName, children }: {
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4">
           <Link href="/dashboard/ads"><BrandLogo markClassName="h-8 w-8" /></Link>
-          <DashboardMobileNav isAdmin={user.role === "ADMIN"} />
+          <DashboardMobileNav isAdmin={user.role === "ADMIN"} showSimilar={nav.some(([, href]) => href === "/dashboard/similar")} />
           <nav className="hidden flex-wrap justify-center gap-1 lg:flex">
             {nav.map(([label, href]) => (
               <Link key={label} href={href} className="rounded-xl px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100">

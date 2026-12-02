@@ -8,7 +8,7 @@
     "start": "next start",
     "start:deploy": "prisma db push && tsx prisma/seed-if-empty.ts && tsx prisma/bootstrap-admins.ts && next start",
     "lint": "tsc --noEmit",
-    "test": "tsx --test tests/core.test.ts",
+    "test": "tsx --test tests/core.test.ts tests/semantic.test.ts",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:push": "prisma db push",
@@ -16,7 +16,8 @@
     "db:studio": "prisma studio",
     "backup": "sh scripts/backup-postgres.sh",
     "health:check": "sh scripts/monitor-health.sh",
-    "test:subscriber-summary": "node --import tsx --experimental-test-module-mocks --test tests/subscriber-summary.test.mts"
+    "test:subscriber-summary": "node --import tsx --experimental-test-module-mocks --test tests/subscriber-summary.test.mts",
+    "test:semantic:it": "SEMANTIC_IT=1 tsx --test tests/semantic.integration.test.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

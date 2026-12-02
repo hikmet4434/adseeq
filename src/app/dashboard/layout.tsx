@@ -4,6 +4,7 @@ import { planFromUser } from "@/lib/plans";
 import { DashboardLayoutClient } from "./dashboard-layout-client";
 import { BrandLogo } from "@/components/brand-logo";
 import type { Metadata } from "next";
+import { isSemanticEnabled } from "@/lib/semantic/embeddings";
 
 export const metadata: Metadata = {
   title: "Dashboard",
@@ -29,9 +30,13 @@ const nav: [string, string][] = [
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
   const effectivePlan = planFromUser(user as never);
+  // "Benzer Bul" yalnızca akıllı arama anahtarı tanımlıysa menüde görünür.
+  const items: [string, string][] = isSemanticEnabled()
+    ? nav.flatMap((item) => (item[1] === "/dashboard/winners" ? [item, ["Benzer Bul", "/dashboard/similar"] as [string, string]] : [item]))
+    : nav;
   return (
     <div className="min-h-screen bg-slate-50">
-      <DashboardLayoutClient user={user} nav={nav} planName={effectivePlan.name}>
+      <DashboardLayoutClient user={user} nav={items} planName={effectivePlan.name}>
         {children}
       </DashboardLayoutClient>
     </div>

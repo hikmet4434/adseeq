@@ -1,4 +1,5 @@
 import { AdSource, AdStatus, MediaType, Prisma } from "@prisma/client";
+import { scheduleSemanticIndex } from "@/lib/semantic/worker";
 import { prisma } from "@/lib/db";
 import { AdSearchMatchMode, filterRelevantAds } from "@/lib/ad-search";
 
@@ -291,6 +292,7 @@ export function selectMediaRecordsForSearch(
 export async function importApifyAds(records: JsonRecord[]) {
   let imported = 0;
   let failed = 0;
+  const importedIds: string[] = [];
   for (const record of records) {
     const item = normalizeApifyAd(record);
     if (!item) { failed += 1; continue; }
@@ -305,7 +307,7 @@ export async function importApifyAds(records: JsonRecord[]) {
         brandPageId = brand.id;
       }
       const creative = item.creativeUrl ? { type: item.mediaType, url: item.creativeUrl, thumbnailUrl: item.thumbnailUrl } : null;
-      await prisma.ad.upsert({
+      const saved = await prisma.ad.upsert({
         where: { source_externalAdId: { source: AdSource.META, externalAdId: item.externalAdId } },
         create: {
           source: AdSource.META, externalAdId: item.externalAdId, brandPageId, status: item.status, mediaType: item.mediaType,
@@ -324,10 +326,13 @@ export async function importApifyAds(records: JsonRecord[]) {
           ...(creative ? { creatives: { deleteMany: {}, create: creative } } : {})
         }
       });
+      importedIds.push(saved.id);
       imported += 1;
     } catch {
       failed += 1;
     }
   }
+  // Akıllı arama açıksa yeni reklamlar beklemeden (Meta görsel bağlantıları tazeyken) indekslenir.
+  scheduleSemanticIndex("ad", importedIds);
   return { imported, failed };
 }

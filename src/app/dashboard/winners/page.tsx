@@ -6,6 +6,7 @@ import { AD_COUNTRIES, AD_COUNTRY_CODES } from "@/lib/countries";
 import { adSearchDatabaseTerms } from "@/lib/ad-search";
 import { WinnerTier, rankWinners } from "@/lib/winner-score";
 import { WinnersClient } from "./winners-client";
+import { isSemanticEnabled } from "@/lib/semantic/embeddings";
 
 export default async function WinnersPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const user = await requireUser();
@@ -60,5 +61,5 @@ export default async function WinnersPage({ searchParams }: { searchParams: Prom
   const counts = { KAZANAN: 0, POTANSIYEL: 0, TEST: 0 } as Record<WinnerTier, number>;
   for (const item of ranked) counts[item.winner.tier] += 1;
 
-  return <WinnersClient q={q} country={country} tier={tier} countries={AD_COUNTRIES} rows={rows} counts={counts} total={ranked.length} canAnalyze={canAnalyze} />;
+  return <WinnersClient q={q} country={country} tier={tier} countries={AD_COUNTRIES} rows={rows} counts={counts} total={ranked.length} canAnalyze={canAnalyze} semanticEnabled={isSemanticEnabled()} />;
 }

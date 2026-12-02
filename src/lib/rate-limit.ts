@@ -19,6 +19,8 @@ export const KURALLAR = {
   kayit: { limit: 5, sureMs: 60 * 60 * 1000 },
   arama: { limit: 60, sureMs: 60 * 1000 },
   medya: { limit: 300, sureMs: 60 * 1000 },
+  // Anlamsal arama her istekte ücretli embedding çağrısı yapar.
+  anlamsal: { limit: 30, sureMs: 60 * 1000 },
 } as const;
 
 export type KuralAdi = keyof typeof KURALLAR;

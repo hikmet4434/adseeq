@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client";
+import { scheduleSemanticIndex } from "@/lib/semantic/worker";
 import { prisma } from "@/lib/db";
 
 type Row = Record<string, unknown>;
@@ -68,6 +69,7 @@ export function tikTokActorInput(input: { query: string; region: string; maxResu
 export async function importTikTokProducts(rows: Row[], region: string) {
   let imported = 0;
   let failed = 0;
+  const importedIds: string[] = [];
   for (const row of rows) {
     const product = nested(row, "product");
     const shop = { ...nested(row, "shop"), ...nested(row, "seller") };
@@ -75,7 +77,7 @@ export async function importTikTokProducts(rows: Row[], region: string) {
     const title = text(row, "title", "productTitle", "name") || text(product, "title", "name");
     if (!externalId || !title) { failed += 1; continue; }
     try {
-      await prisma.tikTokProduct.upsert({
+      const saved = await prisma.tikTokProduct.upsert({
         where: { externalId },
         create: {
           externalId, title, description: text(row, "description") || text(product, "description"),
@@ -100,8 +102,10 @@ export async function importTikTokProducts(rows: Row[], region: string) {
           rating: number(row, "rating", "ratingScore") ?? number(product, "rating", "ratingScore"), lastSeenAt: new Date(), raw: row as Prisma.InputJsonValue
         }
       });
+      importedIds.push(saved.id);
       imported += 1;
     } catch { failed += 1; }
   }
+  scheduleSemanticIndex("tiktok_product", importedIds);
   return { imported, failed };
 }

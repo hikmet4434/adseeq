@@ -2,8 +2,10 @@
 import { Card } from "@/components/ui/card";
 import { TikTokShopImport } from "@/components/tiktok-shop-import";
 import { useT } from "@/lib/i18n";
+import { SimilarInline } from "@/components/semantic/similar-inline";
 
-export function TikTokShopClient({ planLimit, q, region, ranked, regions }: {
+export function TikTokShopClient({ planLimit, q, region, ranked, regions, semanticEnabled = false }: {
+  semanticEnabled?: boolean;
   planLimit: number;
   q: string | undefined;
   region: string | undefined;
@@ -32,7 +34,10 @@ export function TikTokShopClient({ planLimit, q, region, ranked, regions }: {
         <div className="rounded-xl bg-slate-50 p-2"><b>{(product.soldCount || 0).toLocaleString("tr-TR")}</b><br />{t("tiktok.sales")}</div>
         <div className="rounded-xl bg-slate-50 p-2"><b>{product.rating || "—"}</b><br />{t("tiktok.score")}</div>
       </div>
-      {product.productUrl && <a href={product.productUrl} target="_blank" rel="noreferrer" className="mt-4 inline-block text-sm font-bold text-violet-700">{t("tiktok.openOnTiktok")}</a>}
+      <div className="mt-4 flex flex-wrap items-center gap-3 text-sm font-bold">
+        {product.productUrl && <a href={product.productUrl} target="_blank" rel="noreferrer" className="inline-block text-violet-700">{t("tiktok.openOnTiktok")}</a>}
+        {semanticEnabled && <SimilarInline type="tiktok_product" id={product.id} targets={["tiktok_product", "store_product", "ad"]} labelKey="semantic.similarProducts" />}
+      </div>
     </Card>)}{!ranked.length && <Card className="text-center text-slate-500 md:col-span-2 xl:col-span-3">{t("tiktok.searchFirst")}</Card>}</div>
   </div>;
 }

@@ -788,3 +788,26 @@ model AboneSessionCoverage {
 
   @@map("abone_session_coverage")
 }
+
+// Gemini Embedding 2 ile üretilen anlamsal vektörler (reklam, TikTok ürünü, mağaza ürünü;
+// metin ve görsel). Yalnız yeni tablo: mevcut tablolara dokunmaz. Vektör `real[]` olarak
+// saklanır; veritabanında pgvector varsa arama sırasında `::vector` dönüşümüyle yapılır.
+model SemanticEmbedding {
+  id             BigInt   @id @default(autoincrement())
+  entityType     String   @map("entity_type")
+  entityId       String   @map("entity_id")
+  chunkNo        Int      @default(0) @map("chunk_no")
+  modality       String
+  contentHash    String   @map("content_hash")
+  contentPreview String?  @map("content_preview")
+  model          String
+  dim            Int
+  embedding      Float[]  @db.Real
+  metadata       Json     @default("{}")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@unique([entityType, entityId, chunkNo, modality, model], map: "semantic_embeddings_unique")
+  @@index([entityType, entityId], map: "semantic_embeddings_entity")
+  @@index([entityType, modality], map: "semantic_embeddings_type_modality")
+  @@map("semantic_embeddings")
+}

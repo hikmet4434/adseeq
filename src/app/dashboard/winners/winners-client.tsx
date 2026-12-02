@@ -5,6 +5,8 @@ import { Card } from "@/components/ui/card";
 import { AdCreativeMedia } from "@/components/ad-creative-media";
 import { WINNER_TIER_LABELS, type WinnerScore, type WinnerTier } from "@/lib/winner-score";
 import type { WinningAdAnalysis } from "@/lib/openai-analysis";
+import { SimilarInline } from "@/components/semantic/similar-inline";
+import { useT } from "@/lib/i18n";
 
 type LandingInfo = { url: string; title: string | null; description: string | null; headings: string[]; ctas: string[]; prices: string[]; offers: string[]; trustSignals: string[]; via: string };
 
@@ -136,7 +138,7 @@ function AnalysisPanel({ adId, canAnalyze }: { adId: string; canAnalyze: boolean
   );
 }
 
-export function WinnersClient({ q, country, tier, countries, rows, counts, total, canAnalyze }: {
+export function WinnersClient({ q, country, tier, countries, rows, counts, total, canAnalyze, semanticEnabled = false }: {
   q: string;
   country: string;
   tier: WinnerTier | "ALL";
@@ -145,7 +147,9 @@ export function WinnersClient({ q, country, tier, countries, rows, counts, total
   counts: Record<WinnerTier, number>;
   total: number;
   canAnalyze: boolean;
+  semanticEnabled?: boolean;
 }) {
+  const t = useT();
   const [openId, setOpenId] = useState<string | null>(null);
   return (
     <div>
@@ -164,6 +168,11 @@ export function WinnersClient({ q, country, tier, countries, rows, counts, total
         </select>
         <button className="rounded-2xl bg-slate-950 px-4 py-3 font-bold text-white">Bul</button>
       </form>
+      {semanticEnabled && (
+        <div className="-mt-2 mb-5">
+          <Link href="/dashboard/similar" className="inline-flex items-center gap-2 rounded-2xl border border-violet-200 bg-violet-50 px-4 py-2 text-sm font-bold text-violet-800 hover:bg-violet-100">📷 {t("semantic.photoSearchLink")}</Link>
+        </div>
+      )}
 
       <div className="mb-5 grid gap-4 sm:grid-cols-4">
         <Card><div className="text-sm text-slate-500">İncelenen reklam</div><div className="mt-1 text-3xl font-black">{total}</div></Card>
@@ -197,6 +206,7 @@ export function WinnersClient({ q, country, tier, countries, rows, counts, total
                 {row.landingUrl && <a href={row.landingUrl} target="_blank" rel="noreferrer noopener" className="rounded-lg bg-slate-100 px-2 py-1 text-slate-700">Hedef sayfa ↗</a>}
                 {row.adLibraryUrl && <a href={row.adLibraryUrl} target="_blank" rel="noreferrer noopener" className="rounded-lg bg-slate-100 px-2 py-1 text-slate-700">Reklam kütüphanesi ↗</a>}
                 {canAnalyze && openId !== row.id && <button type="button" onClick={() => setOpenId(row.id)} className="rounded-lg bg-violet-100 px-2 py-1 text-violet-800">Yapay zekâ ile analiz et</button>}
+                {semanticEnabled && !row.isLocked && <SimilarInline type="ad" id={row.id} targets={["ad"]} />}
               </div>
               {(openId === row.id || !canAnalyze) && !row.isLocked && <AnalysisPanel adId={row.id} canAnalyze={canAnalyze} />}
             </div>
