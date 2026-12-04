@@ -5,9 +5,12 @@ import { LinkButton } from "@/components/ui/button";
 import { BrandLogo } from "@/components/brand-logo";
 import { homeFaq, homeStructuredData, serializeJsonLd } from "@/lib/seo";
 import { useT } from "@/lib/i18n";
+import { useLang } from "@/lib/use-lang";
+import { TourVideoSection } from "@/components/tour-video-section";
 
 export default function LandingPage() {
   const t = useT();
+  const [lang] = useLang();
 
   return (
     <main className="min-h-screen overflow-hidden bg-[radial-gradient(circle_at_top_left,#ddd6fe,transparent_35%),#f8fafc]">
@@ -37,6 +40,12 @@ export default function LandingPage() {
           <div className="mt-8 flex flex-wrap gap-3">
             <LinkButton href="/register" className="px-6 py-3">{t("landing.hero.cta.primary")}</LinkButton>
             <LinkButton href="/dashboard/ads" className="bg-slate-950 px-6 py-3 hover:bg-slate-800">{t("landing.hero.cta.secondary")}</LinkButton>
+            <a
+              href="#ozellik-turu"
+              className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-6 py-3 text-sm font-semibold text-slate-900 transition hover:bg-slate-50"
+            >
+              {lang === "en" ? "▶ Watch tour" : "▶ Tanıtımı izle"}
+            </a>
           </div>
         </div>
         <div className="glass rounded-[2rem] p-4 shadow-2xl">
@@ -57,6 +66,7 @@ export default function LandingPage() {
           </div>
         </div>
       </section>
+      <TourVideoSection />
       <section className="mx-auto max-w-7xl px-6 py-16" aria-labelledby="features-heading">
         <div className="max-w-3xl">
           <p className="text-sm font-black uppercase tracking-[0.2em] text-violet-700">{t("landing.features.subtitle")}</p>
