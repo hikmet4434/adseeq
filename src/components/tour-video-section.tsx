@@ -18,15 +18,15 @@ const CHAPTERS: Chapter[] = [
   { sn: 8, zaman: "0:08", tr: "Ana Sayfa, Planlar ve Giriş", en: "Home, Pricing & Sign In" },
   { sn: 46, zaman: "0:46", tr: "Reklam Kütüphanesi Araması", en: "Meta Ad Library Search" },
   { sn: 78, zaman: "1:18", tr: "Kazanan Reklamlar ve Puanlama", en: "Winners & Scoring" },
-  { sn: 102, zaman: "1:42", tr: "Mağazaları Keşfet ve Mağaza Detayı", en: "Explore Stores & Store Detail" },
-  { sn: 127, zaman: "2:07", tr: "Mağaza Takibi ve Kaydedilenler", en: "Store Tracker & Saved Ads" },
-  { sn: 149, zaman: "2:29", tr: "Magic AI ve Trendler", en: "Magic AI & Trends" },
-  { sn: 182, zaman: "3:02", tr: "TikTok Shop ve Dönüşüm Bulucu", en: "TikTok Shop & Conversion Finder" },
-  { sn: 211, zaman: "3:31", tr: "Marka Takibi ve Durmuş Markalar", en: "Brand Tracker & Stopped Advertisers" },
-  { sn: 234, zaman: "3:54", tr: "Meta Hesabım ve Hesabım", en: "My Meta Account & Profile" },
-  { sn: 259, zaman: "4:19", tr: "Yönetim Paneli", en: "Admin Panel" },
-  { sn: 293, zaman: "4:53", tr: "Mobil Deneyim", en: "Mobile Experience" },
-  { sn: 313, zaman: "5:13", tr: "Kapanış", en: "Closing" }
+  { sn: 105, zaman: "1:45", tr: "Mağazaları Keşfet ve Mağaza Detayı", en: "Explore Stores & Store Detail" },
+  { sn: 130, zaman: "2:10", tr: "Mağaza Takibi ve Kaydedilenler", en: "Store Tracker & Saved Ads" },
+  { sn: 152, zaman: "2:32", tr: "Magic AI ve Trendler", en: "Magic AI & Trends" },
+  { sn: 187, zaman: "3:07", tr: "TikTok Shop ve Dönüşüm Bulucu", en: "TikTok Shop & Conversion Finder" },
+  { sn: 216, zaman: "3:36", tr: "Marka Takibi ve Durmuş Markalar", en: "Brand Tracker & Stopped Advertisers" },
+  { sn: 239, zaman: "3:59", tr: "Meta Hesabım ve Hesabım", en: "My Meta Account & Profile" },
+  { sn: 264, zaman: "4:24", tr: "Yönetim Paneli", en: "Admin Panel" },
+  { sn: 298, zaman: "4:58", tr: "Mobil Deneyim", en: "Mobile Experience" },
+  { sn: 318, zaman: "5:18", tr: "Kapanış", en: "Closing" }
 ];
 
 export function TourVideoSection() {
