@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLang } from "@/lib/use-lang";
 
-export const ADSEEQ_YOUTUBE_ID = "Ls3W_KkRqBo";
+export const ADSEEQ_YOUTUBE_ID = "XX2BdOddSsA";
 const YT_ORIGIN = "https://www.youtube-nocookie.com";
 
 type Chapter = {
