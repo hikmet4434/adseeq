@@ -72,6 +72,6 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   } catch (error) {
     if (credit.reserved > 0) await refundQuota({ userId: user.id, metric: "api_credits_monthly", amount: credit.reserved });
     const code = error instanceof Error && /^(OPENAI_[A-Z0-9_]+)$/.test(error.message) ? error.message : "AI_ANALYSIS_FAILED";
-    return NextResponse.json({ error: code }, { status: code === "OPENAI_NOT_CONFIGURED" ? 503 : 502 });
+    return NextResponse.json({ error: code }, { status: code.endsWith("_NOT_CONFIGURED") ? 503 : 502 });
   }
 }
