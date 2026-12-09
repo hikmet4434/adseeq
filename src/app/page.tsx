@@ -1,10 +1,32 @@
 import Script from "next/script";
+import { Bricolage_Grotesque, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { TourVideoSection } from "@/components/tour-video-section";
 import { HomeShowcase } from "@/components/home-showcase";
-import { homeStructuredData } from "@/lib/seo";
+import { homeStructuredData, serializeJsonLd } from "@/lib/seo";
+
+const fontDisplay = Bricolage_Grotesque({
+  subsets: ["latin", "latin-ext"],
+  weight: ["600", "700", "800"],
+  variable: "--font-lp-display",
+  display: "swap",
+});
+
+const fontSans = Plus_Jakarta_Sans({
+  subsets: ["latin", "latin-ext"],
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-lp-sans",
+  display: "swap",
+});
+
+const fontMono = JetBrains_Mono({
+  subsets: ["latin", "latin-ext"],
+  weight: ["500", "600", "700"],
+  variable: "--font-lp-mono",
+  display: "swap",
+});
 
 export default function HomePage() {
-  const jsonLd = typeof homeStructuredData === "function" ? (homeStructuredData as () => unknown)() : homeStructuredData;
+  const fontClasses = `${fontDisplay.variable} ${fontSans.variable} ${fontMono.variable}`;
 
   return (
     <>
@@ -17,9 +39,12 @@ export default function HomePage() {
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(homeStructuredData) }}
       />
-      <HomeShowcase tourSection={<TourVideoSection />} />
+      <HomeShowcase
+        fontClassName={fontClasses}
+        tourSection={<TourVideoSection />}
+      />
     </>
   );
 }
