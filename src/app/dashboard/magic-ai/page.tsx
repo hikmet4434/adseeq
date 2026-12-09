@@ -1,16 +1,73 @@
-import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth/current-user";
+import { hasPaidPlan } from "@/lib/plans";
+import { computeSaturationMetrics } from "@/lib/saturation";
 import { MagicAiClient } from "./magic-ai-client";
 
-export default async function MagicAIPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+export default async function MagicAiPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | undefined>>;
+}) {
   const user = await requireUser();
-  const q = (await searchParams).q?.trim();
-  const where: Prisma.AdWhereInput = q ? { OR: [{ headline: { contains: q, mode: "insensitive" } }, { primaryText: { contains: q, mode: "insensitive" } }, { brandPage: { name: { contains: q, mode: "insensitive" } } }] } : {};
-  const [ads, analyses] = await Promise.all([
-    prisma.ad.findMany({ where, include: { brandPage: true, creatives: { take: 1 } }, orderBy: [{ daysRunning: "desc" }, { updatedAt: "desc" }], take: 18 }),
-    prisma.aiAnalysis.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 5 })
+  const resolved = await searchParams;
+  const isPaid = hasPaidPlan(user as never);
+  const initialTab = resolved.tab === "voc" ? "voc" : resolved.tab === "strategist" ? "strategist" : "saturation";
+  const initialQuery = resolved.q?.trim() || "";
+  const initialUrl = resolved.url?.trim() || "";
+
+  const [analyses, sampleAds] = await Promise.all([
+    prisma.aiAnalysis.findMany({
+      where: { userId: user.id },
+      orderBy: { createdAt: "desc" },
+      take: 10,
+    }),
+    prisma.ad.findMany({
+      take: 30,
+      orderBy: [{ daysRunning: "desc" }, { updatedAt: "desc" }],
+      include: { brandPage: { select: { name: true, logoUrl: true } }, creatives: { take: 1 } },
+    }),
   ]);
 
-  return <MagicAiClient q={q} ads={ads} analyses={analyses} />;
+  const initialMetrics = computeSaturationMetrics(sampleAds);
+
+  return (
+    <MagicAiClient
+      isPaid={isPaid}
+      initialTab={initialTab}
+      initialQuery={initialQuery}
+      initialUrl={initialUrl}
+      initialSaturation={{
+        query: "All Active Winners",
+        mode: "keyword",
+        metrics: initialMetrics,
+        ads: sampleAds.slice(0, 12).map((ad) => ({
+          id: ad.id,
+          headline: ad.headline,
+          primaryText: ad.primaryText,
+          status: ad.status,
+          daysRunning: ad.daysRunning,
+          mediaType: ad.mediaType,
+          countries: ad.countries,
+          landingUrl: ad.landingUrl,
+          brandPage: ad.brandPage,
+          creatives: ad.creatives.map((c) => ({
+            id: c.id,
+            type: c.type,
+            url: c.url,
+            thumbnailUrl: c.thumbnailUrl,
+          })),
+        })),
+      }}
+      analyses={analyses.map((a) => ({
+        id: a.id,
+        query: a.query,
+        provider: a.provider,
+        model: a.model,
+        summary: a.summary,
+        insights: a.insights,
+        createdAt: a.createdAt.toISOString(),
+      }))}
+    />
+  );
 }

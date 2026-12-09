@@ -2,6 +2,8 @@ import { prisma } from "@/lib/db";
 import { PricingClient } from "./pricing-client";
 import type { Metadata } from "next";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Fiyatlandırma",
   description: "AdSeeQ Free, Basic, Standard ve Premium planlarının reklam arama, mağaza takip ve kayıt limitlerini karşılaştırın.",

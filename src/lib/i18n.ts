@@ -601,6 +601,163 @@ const DICT: Dict = {
   "checkout.buy": { tr: "Satın al", en: "Buy" },
   "checkout.redirecting": { tr: "Yönlendiriliyor…", en: "Redirecting…" },
   "checkout.error": { tr: "Ödeme başlatılamadı.", en: "Payment could not be started." },
+
+  // ─── Sidebar Navigation Groups ───
+  "nav.group.overview": { tr: "Genel Bakış", en: "Overview" },
+  "nav.group.analyze": { tr: "Analiz & Keşif", en: "Analyze" },
+  "nav.group.create": { tr: "Üret & Ölçekle", en: "Create & Scale" },
+  "nav.group.workspace": { tr: "Çalışma Alanı", en: "Workspace" },
+  "nav.homeDashboard": { tr: "Ana Panel", en: "Home" },
+  "nav.adsLibrary": { tr: "Reklam Kütüphanesi", en: "Ads Library" },
+  "nav.winners": { tr: "Kazananlar", en: "Winners" },
+  "nav.stores": { tr: "Mağazalar", en: "Stores" },
+  "nav.landers": { tr: "Hedef Sayfalar", en: "Landers" },
+  "nav.conversionFinder": { tr: "Ucuz Dönüşüm", en: "Low-CPA Finder" },
+  "nav.stoppedAdvertisers": { tr: "Durmuş Markalar", en: "Stopped Advertisers" },
+  "nav.briefs": { tr: "Kreatif Brifing", en: "Creative Briefs" },
+  "nav.xray": { tr: "Mağaza X-Ray", en: "Storefront X-Ray" },
+  "nav.launcher": { tr: "Reklam Başlatıcı & ROI", en: "Ad Launcher & ROI" },
+  "nav.myMeta": { tr: "Meta Hesabım", en: "My Meta Account" },
+  "nav.connectAi": { tr: "AI & API Bağla", en: "Connect AI & API" },
+  "nav.account": { tr: "Hesap & Ayarlar", en: "Account" },
+  "nav.commandSearch": { tr: "Hızlı Ara (⌘K)", en: "Quick Search (⌘K)" },
+  "nav.notifications": { tr: "Bildirimler", en: "Notifications" },
+  "nav.markAllRead": { tr: "Tümünü okundu say", en: "Mark all read" },
+  "nav.noNotifications": { tr: "Yeni bildirim yok.", en: "No notifications yet." },
+  "nav.darkMode": { tr: "Tema", en: "Theme" },
+  "nav.logout": { tr: "Çıkış Yap", en: "Sign Out" },
+
+  // ─── Executive Home ───
+  "home.welcome": { tr: "Tekrar hoş geldin", en: "Welcome back" },
+  "home.subtitle": { tr: "Küresel reklam zekâsı, mağaza keşfi ve kreatif üretim merkeziniz.", en: "Your global command hub for ad intelligence, store tracking, and creative briefs." },
+  "home.kpi.totalAds": { tr: "İzlenen Reklam", en: "Tracked Ads" },
+  "home.kpi.stores": { tr: "Mağaza İndeksi", en: "Stores Indexed" },
+  "home.kpi.landers": { tr: "Hedef Sayfa", en: "Landers" },
+  "home.kpi.briefs": { tr: "Kreatif Brifing", en: "Creative Briefs" },
+  "home.quickActions": { tr: "Hızlı İşlemler", en: "Quick Workflows" },
+  "home.topWinners": { tr: "Öne Çıkan Kazanan Reklamlar", en: "Top Scaling Winners" },
+  "home.fastStores": { tr: "Hızlı Büyüyen Mağazalar", en: "Fast-Growing Stores" },
+  "home.recentAlerts": { tr: "Son Marka Uyarıları", en: "Latest Brand Alerts" },
+  "home.connectClaudeTitle": { tr: "AI Asistanına Bağla (MCP + API)", en: "Connect Your AI Agent (MCP + API)" },
+  "home.connectClaudeDesc": { tr: "Claude, ChatGPT, Gemini, Cursor veya Antigravity üzerinden canlı reklam, mağaza ve TikTok Shop verilerini sorgulayın.", en: "Query live ads, stores, landers, and TikTok Shop data directly from Claude, ChatGPT, Gemini, Cursor, or Antigravity." },
+
+  // ─── Ads Library v2 ───
+  "ads.platform.ALL": { tr: "Tümü", en: "All Platforms" },
+  "ads.platform.META": { tr: "Meta", en: "Meta" },
+  "ads.platform.TIKTOK": { tr: "TikTok", en: "TikTok" },
+  "ads.platform.PINTEREST": { tr: "Pinterest", en: "Pinterest" },
+  "ads.platform.GOOGLE": { tr: "Google", en: "Google" },
+  "ads.platform.FACEBOOK_POST": { tr: "FB Gönderi", en: "FB Posts" },
+  "ads.saveAd": { tr: "Kaydet", en: "Save" },
+  "ads.savedAd": { tr: "Kaydedildi", en: "Saved" },
+  "ads.details": { tr: "Detaylar", en: "Details" },
+  "ads.createBrief": { tr: "Brifing Üret", en: "Create Brief" },
+  "ads.xrayStore": { tr: "Mağaza X-Ray", en: "X-Ray Store" },
+  "ads.exportCsv": { tr: "CSV Dışa Aktar", en: "Export CSV" },
+  "ads.savePreset": { tr: "Filtreyi Kaydet", en: "Save Filter" },
+  "ads.presetName": { tr: "Filtre adı...", en: "Preset name..." },
+  "ads.savedPresets": { tr: "Kayıtlı Filtreler", en: "Saved Filters" },
+  "ads.copyText": { tr: "Metni Kopyala", en: "Copy Ad Text" },
+  "ads.copied": { tr: "Kopyalandı ✓", en: "Copied ✓" },
+  "ads.overview": { tr: "Genel Bakış", en: "Overview" },
+  "ads.brandInfo": { tr: "Marka Bilgisi", en: "Brand" },
+  "ads.countriesReach": { tr: "Ülkeler & Erişim", en: "Countries & Reach" },
+  "ads.aiSignals": { tr: "AI Strateji Etiketleri", en: "AI Strategy Tags" },
+
+  // ─── Landers Explorer ───
+  "landers.title": { tr: "Hedef Sayfa (Lander) Keşfi", en: "Landers Explorer" },
+  "landers.description": { tr: "Kazanan reklamların trafik gönderdiği advertorial, listicle, quiz, VSL ve ürün sayfalarını inceleyin.", en: "Discover advertorials, listicles, quizzes, VSLs, and product pages receiving paid traffic." },
+  "landers.scanPlaceholder": { tr: "Canlı analiz için hedef sayfa URL'si girin (https://...)", en: "Enter landing page URL to scan live (https://...)" },
+  "landers.scanBtn": { tr: "Sayfayı Tara", en: "Scan Lander" },
+  "landers.scanning": { tr: "Taranıyor...", en: "Scanning..." },
+  "landers.allTypes": { tr: "Tüm Sayfa Türleri", en: "All Page Types" },
+  "landers.activeAds": { tr: "Aktif Reklam", en: "Active Ads" },
+  "landers.growth": { tr: "Büyüme", en: "Ads Growth" },
+  "landers.snapshots": { tr: "Değişim Geçmişi", en: "Snapshot History" },
+  "landers.previewModal": { tr: "Sayfa İncelemesi", en: "Lander Inspector" },
+
+  // ─── Storefront X-Ray ───
+  "xray.title": { tr: "Canlı Mağaza X-Ray", en: "Live Storefront X-Ray" },
+  "xray.description": { tr: "Herhangi bir e-ticaret mağazasının temasını, yüklü Shopify uygulamalarını, piksellerini ve fiyat merdivenini anında çözün.", en: "Instantly inspect any store's platform, active theme, 25+ conversion apps, tracking pixels, and live pricing ladder." },
+  "xray.placeholder": { tr: "https://rakip-magaza.com", en: "https://competitor-store.com" },
+  "xray.scan": { tr: "X-Ray Taraması Başlat", en: "Run Live X-Ray" },
+  "xray.scanning": { tr: "Mağaza taranıyor...", en: "Scanning storefront..." },
+  "xray.saveTracker": { tr: "Store Tracker'a Kaydet", en: "Save to Store Tracker" },
+  "xray.pricingLadder": { tr: "Canlı Fiyat Merdiveni", en: "Live Pricing Ladder" },
+  "xray.appsDetected": { tr: "Tespit Edilen Uygulamalar", en: "Detected Apps" },
+  "xray.pixelsDetected": { tr: "İzleme Pikselleri", en: "Tracking Pixels" },
+  "xray.trustOffers": { tr: "Teklif & Güven Sinyalleri", en: "Offers & Trust Signals" },
+
+  // ─── Creative Brief Studio ───
+  "briefs.title": { tr: "AI Kreatif Brifing & UGC Stüdyosu", en: "AI Creative Brief & UGC Studio" },
+  "briefs.description": { tr: "Kazanan reklamlardan veya ürün linklerinden kancalar, sahne sahne UGC storyboard ve paylaşılabilir editör brifingi üretin.", en: "Turn any winning ad or product URL into 5 hooks, a 6-scene UGC storyboard, and a shareable production brief." },
+  "briefs.generate": { tr: "Brifing Oluştur", en: "Generate Creative Brief" },
+  "briefs.generating": { tr: "Oluşturuluyor...", en: "Generating brief..." },
+  "briefs.sharePublic": { tr: "Herkese Açık Paylaş", en: "Share Public Link" },
+  "briefs.exportMd": { tr: "Markdown İndir", en: "Export Markdown" },
+  "briefs.hooks": { tr: "Kanca Varyasyonları", en: "Hook Variations" },
+  "briefs.storyboard": { tr: "Zaman Kodlu Storyboard", en: "Timecoded Storyboard" },
+  "briefs.copyAngles": { tr: "Reklam Metni Açıları", en: "Ad Copy Angles" },
+
+  // ─── Ad Launcher & Unit Economics ───
+  "launcher.title": { tr: "Reklam Başlatıcı & Birim Ekonomisi", en: "Ad Launcher & Unit Economics" },
+  "launcher.description": { tr: "Meta kampanya yapınızı planlayın, kârlılık / Break-Even ROAS hesaplayın ve Meta Ads Manager Toplu CSV çıktısı alın.", en: "Validate profit margins & break-even ROAS, simulate scaling budgets, and build Meta Ads Manager Bulk CSV launch plans." },
+  "launcher.tab.calc": { tr: "Kârlılık & ROAS Hesaplayıcılar", en: "Profit & ROAS Calculators" },
+  "launcher.tab.blueprint": { tr: "Kampanya Başlatma Planı", en: "Campaign Launch Blueprint" },
+  "launcher.exportCsv": { tr: "Meta Toplu CSV İndir", en: "Export Meta Bulk CSV" },
+
+  // ─── Connect AI / MCP ───
+  "connectAi.title": { tr: "AI Ajanlarına Bağla (MCP & REST API v1)", en: "Connect to AI Agents (MCP & REST API v1)" },
+  "connectAi.description": { tr: "Claude, ChatGPT, Cursor, Gemini, Antigravity IDE ve n8n ile AdSeeQ veritabanını gerçek zamanlı sorgulayın.", en: "Query AdSeeQ's ads, stores, landers, TikTok Shop, and calculators directly from Claude, ChatGPT, Cursor, Gemini, or n8n." },
+
+  // ─── Account ───
+  "account.profile": { tr: "Profil Tercihleri", en: "Profile Preferences" },
+  "account.usage": { tr: "Kota ve Kredi Kullanımı", en: "Quota & Credit Usage" },
+  "account.apiKeys": { tr: "API & MCP Anahtarları", en: "API & MCP Keys" },
+  "account.createKey": { tr: "Yeni API Anahtarı Oluştur", en: "Create API Key" },
+  "account.billing": { tr: "Ödeme ve Fatura Geçmişi", en: "Billing & Payments" },
+
+  // ─── Winners Page ───
+  "winners.title": { tr: "Kazanan Reklamlar", en: "Winning Ads" },
+  "winners.description": { tr: "Uzun süredir yayında olan, hâlâ aktif kalan ve çok varyasyonu olan reklamlar 0-100 arası puanlanır. Neden tuttuğunu analiz edin ve yeni varyasyonlar üretin.", en: "Ads running longest with active status and multiple variations are scored 0–100. Inspect why they convert and generate new creative variations." },
+  "winners.tier.KAZANAN": { tr: "Kazanan", en: "Winner" },
+  "winners.tier.POTANSIYEL": { tr: "Potansiyel", en: "Potential" },
+  "winners.tier.TEST": { tr: "Test aşamasında", en: "Testing" },
+  "winners.tier.ALL": { tr: "Hepsi", en: "All" },
+  "winners.analyzed": { tr: "İncelenen reklam", en: "Ads analyzed" },
+  "winners.analyzeAi": { tr: "Yapay zekâ ile analiz et", en: "Analyze with AI" },
+  "winners.unlockAll": { tr: "Tüm kazananları aç", en: "Unlock all winners" },
+
+  // ─── Conversion Finder ───
+  "cf.title": { tr: "Dönüşüm Maliyeti Bulucu", en: "Low-CPA Conversion Finder" },
+  "cf.description": { tr: "Seçili pazarda dönüşüm maliyeti en düşük olması beklenen ilk 100 ürün; yayın süresi, kreatif hacmi, fiyat noktası, teklif sinyalleri ve medya tipinden hesaplanır.", en: "Top 100 products modeled for lowest CPA using ad longevity, creative volume, price point, offer stack, and media format." },
+  "cf.costIndex": { tr: "Maliyet Endeksi", en: "Cost Index" },
+  "cf.estCpa": { tr: "Tahmini CPA", en: "Est. CPA" },
+  "cf.confidence": { tr: "Güven", en: "Confidence" },
+
+  // ─── Stopped Advertisers ───
+  "stopped.title": { tr: "Reklamı Durmuş Markalar", en: "Stopped Advertisers (B2B Leads)" },
+  "stopped.description": { tr: "Daha önce reklam verip şu an hiç aktif reklamı olmayan markalar. Bütçeleri var ama kreatifte takılmışlar — ajanslar için en sıcak potansiyel müşteriler.", en: "Brands that previously advertised on Meta and currently have zero active ads. Proven budget + creative bottleneck = warmest agency leads." },
+  "stopped.leadScore": { tr: "müşteri skoru", en: "lead score" },
+  "stopped.findEmail": { tr: "E-posta bul", en: "Find contacts" },
+  "stopped.draftMsg": { tr: "Mesaj taslağı", en: "Outreach template" },
+
+  // ─── My Meta ───
+  "myMeta.title": { tr: "Meta Hesabım", en: "My Meta Ad Account" },
+  "myMeta.description": { tr: "Kendi Meta reklam hesabınızı bağlayın: hangi reklamınız kârlı, hangisi bütçe yakıyor görün ve rakip kazananlarla kıyaslayın.", en: "Connect your Meta Ad Account to classify winners vs. budget burners and benchmark creatives against winning competitors." },
+
+  // ─── VOC / Saturation ───
+  "magic.tab.saturation": { tr: "Doygunluk & Tersine Arama", en: "Saturation & Reverse Search" },
+  "magic.tab.strategist": { tr: "AI Kreatif Stratejisti", en: "AI Creative Strategist" },
+  "magic.tab.voc": { tr: "Müşteri Yorum (VOC) Madencisi", en: "Review & VOC Miner" },
+
+  // ─── Landing Page Global ───
+  "landing.step1.title": { tr: "1. Ürünü & Açıyı Bul", en: "01. Find What Sells" },
+  "landing.step1.desc": { tr: "Meta, TikTok, Pinterest, Google reklamları ve TikTok Shop'ta yüksek skorlu kazananları saniyeler içinde filtreleyin.", en: "Filter proven winners across Meta, TikTok, Pinterest, Google Ads, and TikTok Shop in seconds." },
+  "landing.step2.title": { tr: "2. Mağazayı & Huniyi Çöz", en: "02. X-Ray Funnel & Stack" },
+  "landing.step2.desc": { tr: "Mağazanın temasını, uygulamalarını, fiyat merdivenini, advertorial/quiz lander'larını ve aylık gelir tahminini görün.", en: "Inspect store themes, installed apps, pricing ladders, advertorial/quiz landers, and revenue estimates." },
+  "landing.step3.title": { tr: "3. Brifing Üret & Ölçekle", en: "03. Brief, Model & Scale" },
+  "landing.step3.desc": { tr: "Tek tıkla UGC storyboard brifingi üretin, Break-Even ROAS hesaplayın ve MCP/API ile AI ajanlarınıza bağlayın.", en: "Generate UGC storyboards, validate Break-Even ROAS, export bulk launch CSVs, and query via MCP." }
 };
 
 export function useT() {

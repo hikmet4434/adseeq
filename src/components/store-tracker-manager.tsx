@@ -1,69 +1,112 @@
 "use client";
 
-import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useT } from "@/lib/i18n";
+import { useState } from "react";
+import { useLang } from "@/lib/use-lang";
 
-type TrackedStoreItem = {
-  id: string;
-  store: {
-    id: string;
-    name: string;
-    domain: string;
-    estRevenue30dMax: number | null;
-    products: { title: string }[];
-  };
-};
-
-export function StoreTrackerManager({ tracked, limit }: { tracked: TrackedStoreItem[]; limit: number | null }) {
+export function StoreTrackerManager({
+  tracked,
+  limit,
+}: {
+  tracked: Array<{ id: string; store: { id: string; name: string; domain: string } }>;
+  limit?: number | null;
+}) {
+  const [lang] = useLang();
   const router = useRouter();
-  const t = useT();
   const [domain, setDomain] = useState("");
-  const [busy, setBusy] = useState<string | null>(null);
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState(false);
+  const [status, setStatus] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
 
-  async function addStore(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setBusy("add"); setMessage("");
-    try {
-      const response = await fetch("/api/tracked-stores", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ domain })
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || "STORE_TRACKER_FAILED");
-      setDomain(""); setError(false); setMessage(t("store.added")); router.refresh();
-    } catch (caught) {
-      setError(true); setMessage(caught instanceof Error ? caught.message : t("store.addFailed"));
-    } finally { setBusy(null); }
+  async function onAdd(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    if (!domain.trim()) return;
+    setLoading(true);
+    setStatus(null);
+    const res = await fetch("/api/tracked-stores", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ domain: domain.trim() }),
+    });
+    const data = await res.json();
+    setLoading(false);
+    if (!res.ok) {
+      setStatus(
+        data.upgradeRequired
+          ? lang === "en"
+            ? "Your plan's tracked store limit is full."
+            : "Paketinizin takip sınırı doldu."
+          : lang === "en"
+          ? "Could not scan or reach this domain. Verify spelling and public HTTPS access."
+          : "Bu domain taranamadı veya erişilemedi. Adresin herkese açık HTTPS olduğundan emin olun."
+      );
+      return;
+    }
+    form.reset();
+    setDomain("");
+    setStatus(
+      lang === "en"
+        ? "Store scanned and added to Sales Tracker."
+        : "Mağaza canlı tarandı ve Satış Takibine eklendi."
+    );
+    router.refresh();
   }
 
-  async function removeStore(id: string) {
-    setBusy(id); setMessage("");
-    try {
-      const response = await fetch(`/api/tracked-stores/${id}`, { method: "DELETE" });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || "STORE_TRACKER_FAILED");
-      setError(false); setMessage(t("store.removed")); router.refresh();
-    } catch (caught) {
-      setError(true); setMessage(caught instanceof Error ? caught.message : t("store.removeFailed"));
-    } finally { setBusy(null); }
+  async function remove(id: string) {
+    await fetch(`/api/tracked-stores/${id}`, { method: "DELETE" });
+    router.refresh();
   }
 
   return (
-    <div>
-      <form onSubmit={addStore} className="mb-4 flex flex-col gap-3 sm:flex-row">
-        <input value={domain} onChange={(event) => setDomain(event.target.value)} required placeholder={t("store.placeholder")} className="min-w-0 flex-1 rounded-2xl border border-slate-200 px-4 py-3" />
-        <button disabled={busy !== null} className="rounded-2xl bg-slate-950 px-5 py-3 font-bold text-white disabled:opacity-50">{busy === "add" ? t("store.adding") : t("store.track")}</button>
+    <div className="space-y-4">
+      <form onSubmit={onAdd} className="flex flex-wrap gap-2">
+        <input
+          value={domain}
+          onChange={(e) => setDomain(e.target.value)}
+          placeholder="gymshark.com / any-store.com"
+          className="min-w-[260px] flex-1 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-indigo-500"
+        />
+        <button
+          disabled={loading}
+          className="rounded-xl bg-slate-950 px-5 py-2.5 text-sm font-black text-white transition hover:bg-slate-800 disabled:opacity-60"
+        >
+          {loading
+            ? lang === "en"
+              ? "Scanning & Adding..."
+              : "Taranıyor..."
+            : lang === "en"
+            ? "Scan & Track Store"
+            : "Tara ve Takip Et"}
+        </button>
       </form>
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-2 text-sm"><span className="text-slate-500">{t("store.onlyDatabase")}</span><span className="rounded-full bg-violet-50 px-3 py-1 font-bold text-violet-700">{tracked.length} / {limit === null ? "∞" : limit}</span></div>
-      {message && <div className={`mb-4 rounded-xl p-3 text-sm font-semibold ${error ? "bg-rose-50 text-rose-700" : "bg-emerald-50 text-emerald-700"}`}>{message}</div>}
-      <div className="space-y-3">
-        {tracked.map((item) => <div key={item.id} className="flex flex-col gap-3 rounded-2xl bg-slate-50 p-4 sm:flex-row sm:items-center sm:justify-between"><a href={`/dashboard/stores/${item.store.id}`} className="min-w-0"><div className="truncate font-black">{item.store.name}</div><div className="truncate text-sm text-slate-500">{item.store.domain} · {item.store.products.map((product) => product.title).join(", ") || t("store.noBestsellers")} · €{item.store.estRevenue30dMax?.toLocaleString() || "—"} est.</div></a><button type="button" disabled={busy !== null} onClick={() => removeStore(item.id)} className="shrink-0 rounded-xl border border-rose-200 px-4 py-2 text-sm font-bold text-rose-700 disabled:opacity-50">{busy === item.id ? t("store.removing") : t("brand.untrack")}</button></div>)}
-        {!tracked.length && <div className="rounded-2xl bg-amber-50 p-4 text-amber-800">{t("store.noStores")}</div>}
+      {status && <p className="text-xs font-bold text-indigo-700">{status}</p>}
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+        <p>
+          {lang === "en"
+            ? "Live Auto-Scan enabled: enter any Shopify, WooCommerce or DTC storefront domain — even if not in our database yet."
+            : "Canlı Otomatik Tarama aktif: veritabanında olmayan herhangi bir Shopify, WooCommerce veya DTC mağaza domainini girebilirsiniz."}
+        </p>
+        {limit !== undefined && (
+          <span className="rounded-lg bg-slate-100 px-2.5 py-1 font-black text-slate-700">
+            {tracked.length} / {limit ?? "∞"} {lang === "en" ? "slots" : "hak"}
+          </span>
+        )}
       </div>
+
+      {tracked.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {tracked.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => remove(item.id)}
+              className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-bold text-slate-700 hover:bg-rose-50 hover:text-rose-700"
+            >
+              {item.store.domain} ✕
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

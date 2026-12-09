@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/seo";
-import { LangSwitch } from "@/components/LangSwitch";
+import { PublicLangSwitch } from "@/components/public-lang-switch";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -58,9 +58,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body>
-        <div className="fixed top-4 right-4 z-50">
-          <LangSwitch />
-        </div>
+        <PublicLangSwitch />
         {children}
       </body>
     </html>
