@@ -3,28 +3,28 @@ export const SITE_URL = "https://adseeq.com";
 export const SITE_NAME = "AdSeeQ";
 
 export const SITE_DESCRIPTION =
-  "Meta reklamlarını, TikTok Shop ürünlerini, yükselen trendleri ve rakip markaları yapay zekâ destekli tek panelden araştırın.";
+  "5 platformlu reklam kütüphanesi, canlı Mağaza X-Ray tarayıcı, Landers huni değişim takibi, AI Kreatif Brifing Stüdyosu, kâr/ROAS simülatörü ve 12 araçlı MCP sunucusu tek platformda.";
 
 export const homeFaq = [
   {
     question: "AdSeeQ nedir?",
     answer:
-      "AdSeeQ; Meta reklamlarını, TikTok Shop ürünlerini, yükselen trendleri ve rakip markaları tek panelde araştırmaya yardımcı olan reklam ve trend zekâsı platformudur."
+      "AdSeeQ; Meta, TikTok, Pinterest ve Google reklamlarını, TikTok Shop ürünlerini, canlı Mağaza X-Ray yığın analizini, Landers teklif farklarını, AI Kreatif Brifing Stüdyosunu ve 12 araçlı MCP ajan entegrasyonunu tek panelde birleştiren küresel reklam ve e-ticaret istihbaratı platformudur."
   },
   {
-    question: "AdSeeQ ile hangi reklamlar araştırılabilir?",
+    question: "Canlı Mağaza X-Ray ve Landers modülleri ne yapar?",
     answer:
-      "Meta Ads Library kaynaklı reklamlar anahtar kelime ve ülke ölçütleriyle aranabilir; medya içeren kreatifler incelenebilir ve uygun reklamlar daha sonra değerlendirmek üzere kaydedilebilir."
+      "Canlı Mağaza X-Ray herhangi bir Shopify veya WooCommerce adresinin kullandığı tema, 25+ dönüşüm uygulaması, takip pikselleri ve ürün fiyat merdivenini anlık olarak çözer; Landers ise Advertorial, Listicle, Quiz ve VSL açılış sayfalarındaki başlık ve teklif değişikliklerini izler."
   },
   {
-    question: "Magic AI ne işe yarar?",
+    question: "AI Kreatif Brifing Stüdyosu ve VOC madenciliği nasıl çalışır?",
     answer:
-      "Magic AI, reklam ve ürün sinyallerini özetleyerek kreatif açıları, hedef kitle fikirleri ve test edilebilecek pazarlama yaklaşımları üretmeye yardımcı olur."
+      "Magic AI ürün doygunluğu (0–100) ile müşteri yorumlarından itiraz ve satın alma kancalarını çıkarır; Kreatif Brifing Stüdyosu ise herhangi bir kazanan reklamdan 5 kanca, 6 sahneli zaman kodlu UGC senaryosu ve paylaşılabilir /brief/[token] linki üretir."
   },
   {
     question: "AdSeeQ ücretsiz kullanılabilir mi?",
     answer:
-      "Evet. Ücretsiz plan günlük sınırlı reklam araması sunar; daha yüksek arama ve takip limitleri için ücretli planlar bulunur."
+      "Evet. Kredi kartı gerekmeden ücretsiz çalışma alanı açarak günlük 3 Canlı Mağaza X-Ray taraması, 2 AI Kreatif Brifing, 1 herkese açık Swipe Board (/board/[token]), tüm kâr/ROAS hesaplayıcıları ve reklam araması önizlemesini deneyebilirsiniz."
   }
 ] as const;
 
@@ -52,16 +52,16 @@ export const homeStructuredData = {
       "@id": `${SITE_URL}/#software`,
       name: SITE_NAME,
       applicationCategory: "BusinessApplication",
-      applicationSubCategory: "Advertising Intelligence",
+      applicationSubCategory: "Advertising & Ecommerce Intelligence",
       operatingSystem: "Web",
       url: SITE_URL,
       description: SITE_DESCRIPTION,
-      inLanguage: "tr-TR",
+      inLanguage: ["tr-TR", "en-US"],
       offers: {
         "@type": "Offer",
         price: "0",
         priceCurrency: "EUR",
-        description: "Günlük sınırlı reklam araması içeren ücretsiz plan"
+        description: "Canlı X-Ray, AI Brifing, ROAS hesaplayıcıları ve reklam araması içeren ücretsiz plan"
       },
       publisher: { "@id": `${SITE_URL}/#organization` }
     },
