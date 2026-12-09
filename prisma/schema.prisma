@@ -490,7 +490,7 @@ model SavedFolder {
   userId     String
   name       String
   color      String?
-  shareToken String?  @unique
+  shareToken String?
   isPublic   Boolean  @default(false)
   sortOrder  Int      @default(0)
   createdAt  DateTime @default(now())
@@ -501,6 +501,7 @@ model SavedFolder {
 
   @@unique([userId, name])
   @@index([userId])
+  @@index([shareToken])
 }
 
 model SavedAd {
