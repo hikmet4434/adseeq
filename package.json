@@ -8,7 +8,7 @@
     "start": "next start",
     "start:deploy": "prisma db push && tsx prisma/seed-if-empty.ts && tsx prisma/bootstrap-admins.ts && next start",
     "lint": "tsc --noEmit",
-    "test": "tsx --test tests/core.test.ts tests/semantic.test.ts",
+    "test": "tsx --test tests/core.test.ts tests/semantic.test.ts tests/gemini-analysis.test.ts",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:push": "prisma db push",

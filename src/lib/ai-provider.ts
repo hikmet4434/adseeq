@@ -1,6 +1,7 @@
-// Unified structured JSON LLM caller: prefers OpenAI when OPENAI_API_KEY is configured,
-// falls back to Gemini REST API when GEMINI_API_KEY is configured, and returns null cleanly
-// if neither provider key is configured so deterministic frameworks can run seamlessly.
+import { geminiAnalysis, useGeminiAnalysis } from "./gemini-analysis";
+
+// Explicit Gemini selection never sends data to a second provider. The default
+// path retains the existing OpenAI-first behavior and local framework fallback.
 
 export type StructuredAiResult<T> = {
   data: T;
@@ -17,6 +18,16 @@ export async function callStructuredAi<T>(params: {
 }): Promise<StructuredAiResult<T> | null> {
   const openAiKey = process.env.OPENAI_API_KEY?.trim();
   const maxTokens = params.maxTokens ?? 2600;
+
+  if (useGeminiAnalysis()) {
+    try {
+      const result = await geminiAnalysis<T>(params.system, params.payload, params.schema, maxTokens);
+      return { ...result, provider: "gemini" };
+    } catch {
+      // Keep the visible framework fallback; do not silently send to a second provider.
+      return null;
+    }
+  }
 
   if (openAiKey) {
     const model = process.env.OPENAI_MODEL?.trim() || "gpt-5";
@@ -51,35 +62,13 @@ export async function callStructuredAi<T>(params: {
     }
   }
 
-  const geminiKey = process.env.GEMINI_API_KEY?.trim();
-  if (geminiKey) {
-    const model = process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash";
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 45_000);
+  if (process.env.GEMINI_API_KEY?.trim()) {
     try {
-      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(geminiKey)}`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: params.system }] },
-          contents: [{ role: "user", parts: [{ text: JSON.stringify(params.payload) }] }],
-          generationConfig: {
-            responseMimeType: "application/json",
-            maxOutputTokens: maxTokens
-          }
-        }),
-        signal: controller.signal,
-        cache: "no-store"
-      });
-      if (response.ok) {
-        const body = await response.json() as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> };
-        const text = body.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (text) return { data: JSON.parse(text) as T, provider: "gemini", model };
-      }
+      const model = process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash";
+      const result = await geminiAnalysis<T>(params.system, params.payload, params.schema, maxTokens, model);
+      return { ...result, provider: "gemini" };
     } catch {
-      // Fallback cleanly to deterministic layer
-    } finally {
-      clearTimeout(timer);
+      // Fallback cleanly to deterministic layer.
     }
   }
 
