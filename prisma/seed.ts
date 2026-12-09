@@ -490,6 +490,269 @@ async function main() {
   });
   await prisma.ingestJob.create({ data: { source: "seed", type: "demo-data", status: "COMPLETED", startedAt: new Date(), finishedAt: new Date(), recordsImported: 18 } });
 
+  // Multi-platform demo ads (TikTok, Pinterest, Google, Facebook Post)
+  const multiPlatformAds = [
+    { source: AdSource.TIKTOK, externalAdId: "demo_tt_1", domain: "glowly-demo.com", headline: "30s Morning LED Glow Routine", text: "TikTok made me buy this LED Face Sculptor — visible lift in 7 days with 20% off.", media: MediaType.VIDEO, score: AdScore.ESTABLISHED, countries: ["US", "GB"], days: 34, rank: 6, niche: "Beauty" },
+    { source: AdSource.PINTEREST, externalAdId: "demo_pin_1", domain: "homezen-demo.com", headline: "Minimalist Magnetic Window Cleaning Hack", text: "Save this home organization gadget! Double-sided magnetic cleaner for tall windows.", media: MediaType.IMAGE, score: AdScore.HAS_POTENTIAL, countries: ["US", "DE", "CA"], days: 22, rank: 14, niche: "Household" },
+    { source: AdSource.GOOGLE, externalAdId: "demo_ggl_1", domain: "fitfuel-demo.com", headline: "Greens Energy Blend — Official Store", text: "Clean daily greens + adaptogens. Subscribe & save 25% + free US shipping.", media: MediaType.IMAGE, score: AdScore.ESTABLISHED, countries: ["US", "CA", "AU"], days: 58, rank: 5, niche: "Supplements" },
+    { source: AdSource.FACEBOOK_POST, externalAdId: "demo_fbp_1", domain: "petpro-demo.com", headline: "20,000+ Pet Parents Switched This Week", text: "Why traditional collars pull on your dog's neck — and how our smart ergonomic harness fixes walks in 3 days.", media: MediaType.VIDEO, score: AdScore.ESTABLISHED, countries: ["US", "GB"], days: 41, rank: 9, niche: "Pets" }
+  ];
+
+  for (const m of multiPlatformAds) {
+    const storeRow = await prisma.store.findUnique({ where: { domain: m.domain } });
+    const page = await prisma.brandPage.upsert({
+      where: { source_externalPageId: { source: m.source, externalPageId: `${m.source.toLowerCase()}_${m.domain}` } },
+      update: { storeId: storeRow?.id || null, websiteDomain: m.domain },
+      create: {
+        source: m.source,
+        externalPageId: `${m.source.toLowerCase()}_${m.domain}`,
+        name: storeRow?.name || m.domain,
+        logoUrl: storeRow?.logoUrl || null,
+        websiteDomain: m.domain,
+        country: storeRow?.country || "US",
+        niche: m.niche,
+        storeId: storeRow?.id || null
+      }
+    });
+    const createdAd = await prisma.ad.upsert({
+      where: { source_externalAdId: { source: m.source, externalAdId: m.externalAdId } },
+      update: {},
+      create: {
+        source: m.source,
+        externalAdId: m.externalAdId,
+        brandPageId: page.id,
+        status: AdStatus.ACTIVE,
+        mediaType: m.media,
+        adScore: m.score,
+        primaryText: m.text,
+        headline: m.headline,
+        description: "Multi-platform competitive intelligence sample.",
+        ctaText: "Shop Now",
+        landingUrl: `https://${m.domain}/products/featured`,
+        productUrl: `https://${m.domain}`,
+        language: "en",
+        countries: m.countries,
+        niche: m.niche,
+        firstSeenAt: daysAgo(m.days),
+        lastSeenAt: new Date(),
+        daysRunning: m.days,
+        estimatedReachMin: 25000,
+        estimatedReachMax: 95000,
+        estimatedSpendMin: 1200,
+        estimatedSpendMax: 4200,
+        rank: 100 - m.rank,
+        rankPercentile: m.rank,
+        rankGrowth: "Rising"
+      }
+    });
+    await prisma.adCreative.deleteMany({ where: { adId: createdAd.id } });
+    await prisma.adCreative.create({
+      data: {
+        adId: createdAd.id,
+        type: m.media,
+        url: `https://placehold.co/640x480/1e1b4b/ffffff?text=${encodeURIComponent(m.source + " " + m.headline.slice(0, 18))}`,
+        thumbnailUrl: `https://placehold.co/640x480/1e1b4b/ffffff?text=${encodeURIComponent(m.source + " " + m.headline.slice(0, 18))}`,
+        durationSeconds: m.media === MediaType.VIDEO ? 28 : null
+      }
+    });
+  }
+
+  // Landers & snapshots
+  const landerSeeds = [
+    {
+      url: "https://glowly-demo.com/pages/5-reasons-led-sculptor",
+      domain: "glowly-demo.com",
+      title: "5 Reasons Dermatologists Love At-Home LED Sculpting",
+      pageType: "LISTICLE",
+      niche: "Beauty",
+      language: "en",
+      countries: ["US", "GB", "AU"],
+      headings: ["5 Reasons Dermatologists Recommend LED Sculpting", "Visible Lift Without Clinic Visits"],
+      ctas: ["Claim 40% Off Today", "See Clinical Results"],
+      prices: ["$69.99"],
+      offers: ["40% Off Bundle", "60-Day Money-Back Guarantee", "Free Express Shipping"],
+      trustSignals: ["4.8★ (1,420 Reviews)", "Dermatologist Tested", "60-Day Guarantee"],
+      activeAdsCount: 18,
+      adsGrowthPct: 42.5,
+      daysRunningMax: 42,
+      estStoreRevenueMax: 180000
+    },
+    {
+      url: "https://fitfuel-demo.com/pages/coffee-vs-greens-quiz",
+      domain: "fitfuel-demo.com",
+      title: "Take the 60-Second Morning Energy Quiz",
+      pageType: "QUIZ",
+      niche: "Supplements",
+      language: "en",
+      countries: ["US", "CA"],
+      headings: ["Why 2PM Energy Crashes Happen", "Build Your Custom Greens Routine"],
+      ctas: ["Start 60-Second Quiz", "Unlock Starter Kit"],
+      prices: ["$49.99"],
+      offers: ["Subscribe & Save 25%", "Free Frother Gift"],
+      trustSignals: ["Third-Party Lab Tested", "30,000+ Daily Drinkers"],
+      activeAdsCount: 24,
+      adsGrowthPct: 68.0,
+      daysRunningMax: 61,
+      estStoreRevenueMax: 260000
+    },
+    {
+      url: "https://petpro-demo.com/products/smart-dog-collar",
+      domain: "petpro-demo.com",
+      title: "Smart GPS & Safety Dog Collar — PetPro",
+      pageType: "PRODUCT_PAGE",
+      niche: "Pets",
+      language: "en",
+      countries: ["US", "GB", "CA"],
+      headings: ["Keep Every Walk Safe & Tracked", "Waterproof Battery That Lasts 14 Days"],
+      ctas: ["Add to Cart — $29.99", "Buy 2 Save 20%"],
+      prices: ["$29.99"],
+      offers: ["Free Shipping", "2-Pack Bundle 20% Off"],
+      trustSignals: ["20,000+ Happy Dogs", "1-Year Warranty"],
+      activeAdsCount: 12,
+      adsGrowthPct: 19.4,
+      daysRunningMax: 27,
+      estStoreRevenueMax: 90000
+    },
+    {
+      url: "https://homezen-demo.com/pages/spring-cleaning-story",
+      domain: "homezen-demo.com",
+      title: "How One Couple Cleaned High Apartment Windows in 6 Minutes",
+      pageType: "ADVERTORIAL",
+      niche: "Household",
+      language: "de",
+      countries: ["DE", "AT", "CH"],
+      headings: ["Nie wieder gefährliches Fensterputzen", "Doppelseitiger Magnet-Reiniger im Test"],
+      ctas: ["Jetzt 50% Rabatt sichern"],
+      prices: ["€24.99"],
+      offers: ["50% Launch Discount", "30 Days Trial"],
+      trustSignals: ["TÜV Checked", "12,500+ EU Orders"],
+      activeAdsCount: 9,
+      adsGrowthPct: 31.2,
+      daysRunningMax: 18,
+      estStoreRevenueMax: 70000
+    }
+  ];
+
+  for (const l of landerSeeds) {
+    const storeRow = await prisma.store.findUnique({ where: { domain: l.domain } });
+    const lander = await prisma.lander.upsert({
+      where: { url: l.url },
+      update: { activeAdsCount: l.activeAdsCount, adsGrowthPct: l.adsGrowthPct, daysRunningMax: l.daysRunningMax },
+      create: {
+        ...l,
+        screenshotUrl: `https://placehold.co/640x400/eef2ff/312e81?text=${encodeURIComponent(l.pageType + ": " + l.domain)}`,
+        excerpt: `${l.title} — ${l.headings.join(" | ")}`,
+        storeId: storeRow?.id || null,
+        firstSeenAt: daysAgo(l.daysRunningMax),
+        lastSeenAt: new Date()
+      }
+    });
+    const snapCount = await prisma.landerSnapshot.count({ where: { landerId: lander.id } });
+    if (snapCount === 0) {
+      await prisma.landerSnapshot.create({
+        data: {
+          landerId: lander.id,
+          capturedAt: daysAgo(7),
+          title: l.title,
+          priceSummary: l.prices.join(", "),
+          offerSummary: l.offers.slice(0, 1).join(", "),
+          diffSummary: "Initial lander snapshot captured"
+        }
+      });
+      await prisma.landerSnapshot.create({
+        data: {
+          landerId: lander.id,
+          capturedAt: new Date(),
+          title: l.title,
+          priceSummary: l.prices.join(", "),
+          offerSummary: l.offers.join(", "),
+          diffSummary: `Added offer signals (${l.offers.length} active offers)`
+        }
+      });
+    }
+  }
+
+  // TikTok Shop Demo Products
+  const tiktokDemo = [
+    { externalId: "tt_demo_1", title: "Cryo Ice Facial Roller & Gua Sha Set", shopName: "GlowLab Official", region: "US", currency: "USD", price: 24.9, originalPrice: 39.9, soldCount: 18420, rating: 4.8, reviewCount: 2340, category: "Beauty & Personal Care", imageUrl: "https://placehold.co/400x400/fdf2f8/831843?text=Ice+Roller" },
+    { externalId: "tt_demo_2", title: "Portable Neck & Desk Turbo Mini Fan", shopName: "AeroBreeze Co", region: "US", currency: "USD", price: 19.99, originalPrice: 34.99, soldCount: 31200, rating: 4.7, reviewCount: 4120, category: "Home & Gadgets", imageUrl: "https://placehold.co/400x400/eff6ff/1e3a8a?text=Mini+Fan" },
+    { externalId: "tt_demo_3", title: "Self-Cleaning Pet Grooming Steam Brush", shopName: "Pawsome Care", region: "GB", currency: "GBP", price: 16.5, originalPrice: 29.0, soldCount: 12950, rating: 4.9, reviewCount: 1680, category: "Pet Supplies", imageUrl: "https://placehold.co/400x400/ecfdf5/064e3b?text=Steam+Brush" },
+    { externalId: "tt_demo_4", title: "Mushroom Matcha Focus Latte Blend", shopName: "FitFuel Studio", region: "US", currency: "USD", price: 34.0, originalPrice: 44.0, soldCount: 9400, rating: 4.8, reviewCount: 890, category: "Health & Supplements", imageUrl: "https://placehold.co/400x400/f0fdf4/14532d?text=Focus+Blend" }
+  ];
+  for (const tp of tiktokDemo) {
+    await prisma.tikTokProduct.upsert({
+      where: { externalId: tp.externalId },
+      update: { soldCount: tp.soldCount, rating: tp.rating, reviewCount: tp.reviewCount },
+      create: { ...tp, productUrl: `https://shop.tiktok.com/view/product/${tp.externalId}` }
+    });
+  }
+
+  // 7 days of TrendSnapshot history
+  for (let i = 6; i >= 0; i--) {
+    const day = daysAgo(i);
+    const utcDay = new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate()));
+    await prisma.trendSnapshot.upsert({
+      where: { date: utcDay },
+      update: {},
+      create: {
+        date: utcDay,
+        metrics: {
+          ads: { total: 10 + (6 - i) * 3, active: 8 + (6 - i) * 2, longRunners: 4 + (6 - i), new14d: 3 + (6 - i) },
+          niches: { Beauty: 4, Pets: 3, Supplements: 3, Household: 2 },
+          media: { VIDEO: 7, IMAGE: 4, CAROUSEL: 1 },
+          countries: { US: 9, GB: 5, DE: 3, CA: 3 },
+          stores: { total: 4, avgGrowth: 22.4, avgVisits: 190500 },
+          tiktok: { total: 4, sold: 71970 - i * 2400, avgRating: 4.8, avgPrice: 23.8 }
+        }
+      }
+    });
+  }
+
+  // Sample Creative Brief + Notifications for demo & admin
+  const existingBriefs = await prisma.creativeBrief.count({ where: { userId: demo.id } });
+  if (existingBriefs === 0) {
+    await prisma.creativeBrief.create({
+      data: {
+        userId: demo.id,
+        sourceAdId: firstAd.id,
+        title: "Smart Dog Collar — 30s UGC Problem/Solution",
+        brandName: "PetPro Demo",
+        productUrl: "https://petpro-demo.com/products/smart-dog-collar",
+        format: "UGC_VIDEO",
+        targetMarket: "US",
+        language: "en",
+        objective: "Lower CPA on cold broad targeting using real dog-park social proof",
+        hookVariations: [
+          { type: "Pattern Interrupt", text: "Stop walking your dog with a collar from 1995 — watch what changed in 3 days." },
+          { type: "Fear / Safety", text: "If your dog ever slipped out of their collar on a walk, this 15-second clip is for you." },
+          { type: "Social Proof", text: "Why 20,000+ dog parents swapped to this smart collar this month." }
+        ],
+        storyboard: [
+          { time: "0-3s", scene: "Close-up dog pulling on leash at front door", visual: "Handheld iPhone POV, bold caption overlay", voiceover: "Used to dread evening walks because of constant pulling..." },
+          { time: "3-10s", scene: "Unboxing Smart Dog Collar + snapping magnetic clasp", visual: "Quick 0.5s cuts showing waterproof stitch", voiceover: "Then we switched to PetPro's cushioned smart collar." },
+          { time: "10-22s", scene: "Calm loose-leash walk + app GPS ping demo", visual: "Split screen phone GPS + happy dog", voiceover: "Zero neck strain, 14-day battery, and live GPS safety." },
+          { time: "22-30s", scene: "2-pack bundle offer card", visual: "Urgency badge + 5-star review overlay", voiceover: "Tap below for 20% off your first walk upgrade." }
+        ],
+        copyAngles: [
+          { angle: "Safety & Peace of Mind", headline: "Smart Dog Collar — Zero Pull, Live GPS", primaryText: "Meet the cushioned smart collar trusted by 20,000+ pet parents. Waterproof, 14-day battery, free shipping today." }
+        ],
+        status: "READY"
+      }
+    });
+  }
+
+  for (const u of [demo, admin]) {
+    const notifCount = await prisma.notification.count({ where: { userId: u.id } });
+    if (notifCount === 0) {
+      await prisma.notification.createMany({
+        data: [
+          { userId: u.id, type: "SYSTEM", title: "AdSeeQ Global v2.0 Ready", body: "Explore Landers, Storefront X-Ray, AI Creative Briefs, Unit Economics & MCP Connect.", link: "/dashboard/briefs" },
+          { userId: u.id, type: "BRAND_NEW_AD", title: "Glowly Demo scaled 4 new video creatives", body: "LED Face Sculptor campaign expanded to AU & GB.", link: "/dashboard/brand-tracker" }
+        ]
+      });
+    }
+  }
+
   console.log("✅ Demo: demo@winninghunter.local / demo1234");
   console.log("✅ Admin: admin@winninghunter.local / admin1234");
 }

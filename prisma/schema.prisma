@@ -55,6 +55,8 @@ enum AdSource {
   ADSPY
   PINTEREST
   TIKTOK
+  GOOGLE
+  FACEBOOK_POST
 }
 
 enum AdStatus {
@@ -133,6 +135,10 @@ model User {
   aiAnalyses         AiAnalysis[]
   brandAlerts        BrandAlert[]
   notifications      Notification[]
+  savedLanders       SavedLander[]
+  creativeBriefs     CreativeBrief[]
+  adLaunchPlans      AdLaunchPlan[]
+  savedCalculations  SavedCalculation[]
 
   @@index([email])
 }
@@ -401,6 +407,7 @@ model Store {
   pixels     StorePixel[]
   apps       StoreApp[]
   trackedBy  TrackedStore[]
+  landers    Lander[]
 
   @@index([niche])
   @@index([country])
@@ -479,13 +486,15 @@ model StoreApp {
 }
 
 model SavedFolder {
-  id        String   @id @default(cuid())
-  userId    String
-  name      String
-  color     String?
-  sortOrder Int      @default(0)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id         String   @id @default(cuid())
+  userId     String
+  name       String
+  color      String?
+  shareToken String?  @unique
+  isPublic   Boolean  @default(false)
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
   user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   savedAds SavedAd[]
@@ -532,6 +541,7 @@ model TrackedBrand {
   id          String   @id @default(cuid())
   userId      String
   brandPageId String
+  folderName  String?
   notes       String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -811,3 +821,131 @@ model SemanticEmbedding {
   @@index([entityType, modality], map: "semantic_embeddings_type_modality")
   @@map("semantic_embeddings")
 }
+
+model Lander {
+  id                 String   @id @default(cuid())
+  url                String   @unique
+  domain             String
+  title              String?
+  pageType           String   @default("PRODUCT_PAGE")
+  niche              String?
+  language           String?
+  countries          String[] @default([])
+  screenshotUrl      String?
+  headings           String[] @default([])
+  ctas               String[] @default([])
+  prices             String[] @default([])
+  offers             String[] @default([])
+  trustSignals       String[] @default([])
+  excerpt            String?
+  activeAdsCount     Int      @default(1)
+  adsGrowthPct       Float    @default(0)
+  daysRunningMax     Int      @default(0)
+  estStoreRevenueMax Int?
+  storeId            String?
+  firstSeenAt        DateTime @default(now())
+  lastSeenAt         DateTime @default(now())
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  store     Store?           @relation(fields: [storeId], references: [id], onDelete: SetNull)
+  snapshots LanderSnapshot[]
+  savedBy   SavedLander[]
+
+  @@index([domain])
+  @@index([pageType])
+  @@index([niche])
+  @@index([activeAdsCount])
+}
+
+model LanderSnapshot {
+  id           String   @id @default(cuid())
+  landerId     String
+  capturedAt   DateTime @default(now())
+  title        String?
+  headlineHash String?
+  priceSummary String?
+  offerSummary String?
+  diffSummary  String?
+  raw          Json?
+
+  lander Lander @relation(fields: [landerId], references: [id], onDelete: Cascade)
+
+  @@index([landerId, capturedAt])
+}
+
+model SavedLander {
+  id        String   @id @default(cuid())
+  userId    String
+  landerId  String
+  note      String?
+  createdAt DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lander Lander @relation(fields: [landerId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, landerId])
+  @@index([userId])
+}
+
+model CreativeBrief {
+  id             String   @id @default(cuid())
+  userId         String
+  sourceAdId     String?
+  title          String
+  brandName      String?
+  productUrl     String?
+  format         String   @default("UGC_VIDEO")
+  targetMarket   String?
+  language       String   @default("en")
+  objective      String?
+  hookVariations Json
+  storyboard     Json
+  copyAngles     Json
+  vocInsights    Json?
+  shareToken     String?  @unique
+  isPublic       Boolean  @default(false)
+  status         String   @default("DRAFT")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model AdLaunchPlan {
+  id             String   @id @default(cuid())
+  userId         String
+  name           String
+  platform       String   @default("META")
+  objective      String   @default("CONVERSIONS")
+  dailyBudgetEur Float    @default(50)
+  targetCpaEur   Float?
+  targetRoas     Float?
+  countries      String[] @default([])
+  campaigns      Json
+  creatives      Json
+  status         String   @default("DRAFT")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model SavedCalculation {
+  id        String   @id @default(cuid())
+  userId    String
+  type      String
+  name      String
+  inputs    Json
+  outputs   Json
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type, createdAt])
+}
+

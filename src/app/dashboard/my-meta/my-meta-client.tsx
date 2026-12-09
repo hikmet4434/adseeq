@@ -1,162 +1,232 @@
 "use client";
-import { FormEvent, useState } from "react";
+
+import Link from "next/link";
+import { useState } from "react";
 import { Card } from "@/components/ui/card";
-import { VERDICT_LABELS, type AccountAdResult, type AccountAdVerdict } from "@/lib/meta-account";
+import { useLang } from "@/lib/use-lang";
+import { META_DATE_PRESETS, type MetaDatePreset } from "@/lib/meta-account";
 
-type Result = {
-  adAccountId: string;
-  ads: AccountAdResult[];
-  ai: { summary: string; insights: Array<{ title: string; action: string; confidence: number }> } | null;
-  aiError: string | null;
+const PRESET_LABELS: Record<string, { en: string; tr: string }> = {
+  last_7d: { en: "Last 7 Days", tr: "Son 7 Gün" },
+  last_14d: { en: "Last 14 Days", tr: "Son 14 Gün" },
+  last_30d: { en: "Last 30 Days", tr: "Son 30 Gün" },
+  last_90d: { en: "Last 90 Days", tr: "Son 90 Gün" },
 };
 
-const VERDICT_STYLES: Record<AccountAdVerdict, string> = {
-  TUTUYOR: "bg-emerald-100 text-emerald-800",
-  IZLE: "bg-amber-100 text-amber-800",
-  TUTMUYOR: "bg-rose-100 text-rose-800",
-  VERI_AZ: "bg-slate-100 text-slate-600"
+const EN_VERDICT: Record<string, string> = {
+  SCALE: "Scale",
+  TEST_MORE: "Keep Testing",
+  PAUSE_OR_ITERATE: "Pause / Iterate",
+  HOLD: "Hold",
 };
 
-const ERRORS: Record<string, string> = {
-  META_TOKEN_INVALID: "Erişim anahtarı geçersiz ya da süresi dolmuş. Yeni bir anahtar oluşturun.",
-  META_PERMISSION_DENIED: "Anahtarın bu reklam hesabını okuma izni yok. ads_read izni verildiğinden emin olun.",
-  META_ACCOUNT_NOT_FOUND: "Reklam hesabı bulunamadı. Hesap kimliğini kontrol edin.",
-  INVALID_AD_ACCOUNT: "Reklam hesabı kimliği sadece rakamlardan oluşmalı (act_ öneki isteğe bağlı).",
-  INVALID_INPUT: "Alanları kontrol edin.",
-  META_TIMEOUT: "Meta zamanında yanıt vermedi, tekrar deneyin.",
-  PLAN_REQUIRED: "Yapay zekâ yorumu ücretli planlarda açık.",
-  API_CREDITS_EXCEEDED: "Aylık API kredi limitine ulaşıldı.",
-  OPENAI_NOT_CONFIGURED: "Yapay zekâ servisi yapılandırılmamış (OPENAI_API_KEY eksik)."
+const TR_VERDICT: Record<string, string> = {
+  SCALE: "Ölçekle",
+  TEST_MORE: "Teste Devam",
+  PAUSE_OR_ITERATE: "Duraklat / Yenile",
+  HOLD: "Bekle",
 };
 
-const money = (value: number | null) => value === null ? "—" : value.toLocaleString("tr-TR", { maximumFractionDigits: 2 });
+export function MyMetaClient({ canUseAi = true }: { canUseAi?: boolean } = {}) {
+  const [lang] = useLang();
+  const [adAccountId, setAdAccountId] = useState("");
+  const [accessToken, setAccessToken] = useState("");
+  const [datePreset, setDatePreset] = useState<MetaDatePreset>("last_30d");
+  const [niche, setNiche] = useState("");
+  const [withAi, setWithAi] = useState(canUseAi);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [data, setData] = useState<{
+    adAccountId: string;
+    ads: Array<Record<string, any>>;
+    ai: { summary: string; insights: Array<{ title: string; action: string; confidence: number }> } | null;
+    aiError: string | null;
+  } | null>(null);
 
-export function MyMetaClient({ canUseAi = true }: { canUseAi?: boolean }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [result, setResult] = useState<Result | null>(null);
-  const [filter, setFilter] = useState<AccountAdVerdict | "ALL">("ALL");
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    setBusy(true); setError("");
+  async function handleAnalyze(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    if (!adAccountId.trim() || !accessToken.trim() || loading) return;
+    setLoading(true);
+    setError(null);
     try {
-      const response = await fetch("/api/meta-account/insights", {
+      const res = await fetch("/api/meta-account/insights", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          adAccountId: String(form.get("adAccountId") || ""),
-          accessToken: String(form.get("accessToken") || ""),
-          datePreset: String(form.get("datePreset") || "last_30d"),
-          withAi: form.get("withAi") === "on",
-          niche: String(form.get("niche") || "").trim() || undefined
-        })
+          adAccountId: adAccountId.trim(),
+          accessToken: accessToken.trim(),
+          datePreset,
+          withAi,
+          niche: niche.trim() || undefined,
+        }),
       });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || "META_REQUEST_FAILED");
-      setResult(data.data);
-    } catch (caught) {
-      const code = caught instanceof Error ? caught.message : "META_REQUEST_FAILED";
-      setError(ERRORS[code] || `İstek başarısız: ${code}`);
-    } finally { setBusy(false); }
+      const json = await res.json();
+      if (!res.ok) {
+        setError(
+          json.error === "META_TOKEN_INVALID"
+            ? lang === "en"
+              ? "Invalid or expired Meta access token."
+              : "Geçersiz veya süresi dolmuş Meta erişim anahtarı."
+            : json.error || (lang === "en" ? "Could not fetch Meta insights." : "Meta verileri alınamadı.")
+        );
+        return;
+      }
+      if (json.data) {
+        setData(json.data);
+        form.dataset.lastAccount = json.data.adAccountId;
+      }
+    } finally {
+      setLoading(false);
+    }
   }
 
-  const counts = { TUTUYOR: 0, IZLE: 0, TUTMUYOR: 0, VERI_AZ: 0 } as Record<AccountAdVerdict, number>;
-  for (const ad of result?.ads || []) counts[ad.verdict] += 1;
-  const visible = (result?.ads || []).filter((ad) => filter === "ALL" || ad.verdict === filter);
-
   return (
-    <div>
-      <div className="mb-6">
-        <h1 className="text-3xl font-black">Meta Hesabım</h1>
-        <p className="mt-1 max-w-3xl text-slate-500">Kendi Meta reklam hesabınızı bağlayın: hangi reklamınız tutuyor, hangisi bütçe yakıyor görün. Yapay zekâ, sonuçlarınızı rakiplerin kazanan reklamlarıyla karşılaştırıp ne yapmanız gerektiğini söylesin.</p>
+    <div className="space-y-6">
+      <div>
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-3 py-1 text-xs font-black text-indigo-700">
+          📊 {lang === "en" ? "Meta Ads Account Audit" : "Meta Reklam Hesabı Analizi"}
+        </span>
+        <h1 className="mt-2 text-3xl font-black tracking-tight">
+          {lang === "en" ? "My Meta Ad Account" : "Kendi Meta Hesabım"}
+        </h1>
+        <p className="mt-1 text-sm text-slate-500">
+          {lang === "en"
+            ? "Analyze your active Meta Ads Manager performance statelessly (your access token is never stored) and benchmark against winning competitors."
+            : "Meta Ads Manager performansınızı anahtarınızı veritabanına kaydetmeden anlık analiz edin ve kazanan rakiplerle kıyaslayın."}
+        </p>
       </div>
 
-      <Card className="mb-5">
-        <form onSubmit={submit} className="grid gap-3 md:grid-cols-2">
-          <label className="text-sm font-semibold text-slate-700">Reklam hesabı kimliği
-            <input name="adAccountId" required placeholder="act_1234567890" className="mt-1 w-full rounded-2xl border border-slate-200 px-4 py-3 font-normal" />
-          </label>
-          <label className="text-sm font-semibold text-slate-700">Erişim anahtarı (access token)
-            <input name="accessToken" required type="password" autoComplete="off" placeholder="EAAG..." className="mt-1 w-full rounded-2xl border border-slate-200 px-4 py-3 font-normal" />
-          </label>
-          <label className="text-sm font-semibold text-slate-700">Dönem
-            <select name="datePreset" defaultValue="last_30d" className="mt-1 w-full rounded-2xl border border-slate-200 px-4 py-3 font-normal">
-              <option value="last_7d">Son 7 gün</option><option value="last_14d">Son 14 gün</option><option value="last_30d">Son 30 gün</option><option value="last_90d">Son 90 gün</option>
-            </select>
-          </label>
-          <label className="text-sm font-semibold text-slate-700">Sektör / anahtar kelime (rakip karşılaştırması için)
-            <input name="niche" placeholder="ör. halı yıkama" className="mt-1 w-full rounded-2xl border border-slate-200 px-4 py-3 font-normal" />
-          </label>
-          <label className="flex items-center gap-2 text-sm font-semibold text-slate-700"><input name="withAi" type="checkbox" defaultChecked={canUseAi} disabled={!canUseAi} className="h-4 w-4" /> Yapay zekâ ile yorumla ve rakiplerle karşılaştır{!canUseAi ? " (ücretli plan)" : ""}</label>
-          <button disabled={busy} className="rounded-2xl bg-slate-950 px-4 py-3 font-bold text-white disabled:opacity-50">{busy ? "Reklamlar çekiliyor..." : "Reklamlarımı analiz et"}</button>
+      <Card>
+        <form onSubmit={handleAnalyze} className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
+          <input
+            value={adAccountId}
+            onChange={(e) => setAdAccountId(e.target.value)}
+            required
+            placeholder="act_1234567890"
+            className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500"
+          />
+          <input
+            type="password"
+            value={accessToken}
+            onChange={(e) => setAccessToken(e.target.value)}
+            required
+            placeholder={lang === "en" ? "Meta User Access Token (ads_read)" : "Meta Access Token (ads_read)"}
+            className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500"
+          />
+          <select
+            value={datePreset}
+            onChange={(e) => setDatePreset(e.target.value as MetaDatePreset)}
+            className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-bold"
+          >
+            {META_DATE_PRESETS.map((p) => (
+              <option key={p} value={p}>
+                {PRESET_LABELS[p]?.[lang] || p}
+              </option>
+            ))}
+          </select>
+          <input
+            value={niche}
+            onChange={(e) => setNiche(e.target.value)}
+            placeholder={lang === "en" ? "Benchmark niche (optional)" : "Kıyas nişi (opsiyonel)"}
+            className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500"
+          />
+
+          <div className="flex flex-wrap items-center justify-between gap-3 md:col-span-2 lg:col-span-4">
+            <label className="flex items-center gap-2 text-xs font-bold text-slate-600">
+              <input type="checkbox" checked={withAi} onChange={(e) => setWithAi(e.target.checked)} />
+              {lang === "en"
+                ? "Include AI creative comparison vs top winners (5 credits)"
+                : "Kazanan rakiplere göre AI kreatif kıyaslaması ekle (5 kredi)"}
+            </label>
+            <button
+              type="submit"
+              disabled={loading}
+              className="rounded-xl bg-slate-950 px-5 py-2.5 text-xs font-black text-white hover:bg-slate-800 disabled:opacity-50"
+            >
+              {loading
+                ? lang === "en"
+                  ? "Fetching Meta Insights..."
+                  : "Meta Verileri Alınıyor..."
+                : lang === "en"
+                ? "Analyze Meta Account"
+                : "Meta Hesabını Analiz Et"}
+            </button>
+          </div>
         </form>
-        {error && <p className="mt-3 text-sm font-semibold text-rose-600">{error}</p>}
-        <details className="mt-4 text-sm text-slate-600">
-          <summary className="cursor-pointer font-bold text-slate-800">Erişim anahtarını nereden alırım?</summary>
-          <ol className="mt-2 list-decimal space-y-1 pl-5">
-            <li>business.facebook.com → Ayarlar → Kullanıcılar → <b>Sistem kullanıcıları</b> bölümünden bir sistem kullanıcısı ekleyin.</li>
-            <li>Bu kullanıcıya reklam hesabınızı <b>"Reklam hesabını görüntüle"</b> yetkisiyle atayın.</li>
-            <li><b>Belirteç oluştur</b> deyin, bir uygulama seçin ve <b>ads_read</b> iznini işaretleyin. Çıkan anahtarı buraya yapıştırın.</li>
-            <li>Reklam hesabı kimliği, Reklam Yöneticisi'nde sol üstteki hesap menüsünde yazan numaradır.</li>
-          </ol>
-          <p className="mt-2 text-xs text-slate-500">Anahtarınız sunucumuzda saklanmaz; yalnızca bu analiz için Meta'ya iletilir ve sadece okuma izni yeterlidir.</p>
-        </details>
+        {error && <p className="mt-2 text-xs font-bold text-rose-600">{error}</p>}
       </Card>
 
-      {result && (
-        <>
-          <div className="mb-5 grid gap-4 sm:grid-cols-4">
-            {(Object.keys(counts) as AccountAdVerdict[]).map((verdict) => (
-              <button key={verdict} type="button" onClick={() => setFilter(filter === verdict ? "ALL" : verdict)} className={`rounded-3xl border bg-white p-5 text-left shadow-soft ${filter === verdict ? "border-violet-400" : "border-slate-200"}`}>
-                <div className="text-sm text-slate-500">{VERDICT_LABELS[verdict]}</div>
-                <div className="mt-1 text-3xl font-black">{counts[verdict]}</div>
-              </button>
-            ))}
-          </div>
-
-          {result.ai && (
-            <Card className="mb-5 border-violet-200">
-              <div className="text-xs font-black uppercase tracking-wide text-violet-700">Yapay zekâ yorumu</div>
-              <p className="mt-2 whitespace-pre-line text-sm text-slate-800">{result.ai.summary}</p>
-              <div className="mt-4 grid gap-3 md:grid-cols-2">
-                {result.ai.insights.map((insight) => (
-                  <div key={insight.title} className="rounded-2xl bg-violet-50/60 p-3 text-sm">
-                    <div className="font-black text-violet-900">{insight.title}</div>
-                    <p className="mt-1 text-slate-700">{insight.action}</p>
+      {data && (
+        <div className="space-y-6">
+          {data.ai && (
+            <Card className="space-y-3 border-indigo-200 bg-indigo-50/40">
+              <h2 className="text-base font-black text-indigo-900">
+                ✨ {lang === "en" ? "AI Performance Recommendations" : "AI Performans Önerileri"}
+              </h2>
+              <p className="text-sm text-slate-800">{data.ai.summary}</p>
+              <div className="grid gap-3 md:grid-cols-2">
+                {data.ai.insights.map((ins, i) => (
+                  <div key={i} className="rounded-2xl bg-white p-3.5 text-xs shadow-sm">
+                    <div className="font-black text-indigo-700">{ins.title}</div>
+                    <p className="mt-1 text-slate-700">{ins.action}</p>
                   </div>
                 ))}
               </div>
             </Card>
           )}
-          {result.aiError && <p className="mb-5 text-sm font-semibold text-amber-700">Yapay zekâ yorumu alınamadı: {ERRORS[result.aiError] || result.aiError}</p>}
 
-          {result.ads.length === 0 ? <Card><p className="text-sm text-slate-600">Bu dönemde hesapta gösterim alan reklam bulunamadı.</p></Card> : (
-            <Card className="overflow-x-auto p-0">
-              <table className="w-full min-w-[900px] text-sm">
-                <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
-                  <tr><th className="px-4 py-3">Reklam</th><th className="px-4 py-3">Karar</th><th className="px-4 py-3">Harcama</th><th className="px-4 py-3">Gösterim</th><th className="px-4 py-3">CTR</th><th className="px-4 py-3">Dönüşüm</th><th className="px-4 py-3">CPA</th><th className="px-4 py-3">ROAS</th><th className="px-4 py-3">Neden</th></tr>
-                </thead>
-                <tbody>
-                  {visible.map((ad) => (
-                    <tr key={ad.adId} className="border-t border-slate-100 align-top">
-                      <td className="px-4 py-3"><div className="font-bold">{ad.adName}</div><div className="text-xs text-slate-500">{ad.campaignName}</div></td>
-                      <td className="px-4 py-3"><span className={`rounded-full px-2 py-1 text-xs font-black ${VERDICT_STYLES[ad.verdict]}`}>{VERDICT_LABELS[ad.verdict]}</span></td>
-                      <td className="px-4 py-3">{money(ad.spend)}</td>
-                      <td className="px-4 py-3">{ad.impressions.toLocaleString("tr-TR")}</td>
-                      <td className="px-4 py-3">%{ad.ctr.toFixed(2)}</td>
-                      <td className="px-4 py-3">{ad.conversions}</td>
-                      <td className="px-4 py-3">{money(ad.cpa)}</td>
-                      <td className="px-4 py-3">{ad.roas === null ? "—" : ad.roas.toFixed(2)}</td>
-                      <td className="px-4 py-3 text-xs text-slate-600">{ad.reasons.join(" · ")}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </Card>
+          {data.aiError && (
+            <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-bold text-amber-800">
+              {data.aiError}{" "}
+              <Link href="/pricing" className="underline">
+                {lang === "en" ? "Upgrade" : "Planı Yükselt"}
+              </Link>
+            </div>
           )}
-        </>
+
+          <Card className="overflow-x-auto p-0">
+            <table className="w-full min-w-[760px] text-left text-xs">
+              <thead className="border-b border-slate-200 bg-slate-50 font-black uppercase text-slate-500">
+                <tr>
+                  <th className="px-4 py-3">{lang === "en" ? "Ad / Campaign" : "Reklam / Kampanya"}</th>
+                  <th className="px-4 py-3">{lang === "en" ? "Spend" : "Harcama"}</th>
+                  <th className="px-4 py-3">CTR</th>
+                  <th className="px-4 py-3">{lang === "en" ? "Conversions" : "Dönüşüm"}</th>
+                  <th className="px-4 py-3">CPA</th>
+                  <th className="px-4 py-3">ROAS</th>
+                  <th className="px-4 py-3">{lang === "en" ? "Verdict" : "Öneri"}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {data.ads.map((ad, idx) => {
+                  const vCode = String(ad.verdict || "");
+                  const vLabel = lang === "en" ? EN_VERDICT[vCode] || vCode : TR_VERDICT[vCode] || vCode;
+                  return (
+                    <tr key={ad.adId || idx} className="hover:bg-slate-50/70">
+                      <td className="px-4 py-3">
+                        <div className="font-black text-slate-900">{ad.adName}</div>
+                        <div className="text-[11px] text-slate-500">{ad.campaignName}</div>
+                      </td>
+                      <td className="px-4 py-3 font-bold">{Number(ad.spend || 0).toFixed(2)}</td>
+                      <td className="px-4 py-3 font-bold">{Number(ad.ctr || 0).toFixed(2)}%</td>
+                      <td className="px-4 py-3 font-black">{ad.conversions ?? 0}</td>
+                      <td className="px-4 py-3">{ad.cpa !== null ? Number(ad.cpa).toFixed(2) : "—"}</td>
+                      <td className="px-4 py-3 font-black text-indigo-700">
+                        {ad.roas !== null ? `${Number(ad.roas).toFixed(2)}x` : "—"}
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className="rounded-lg bg-slate-100 px-2 py-0.5 font-black text-slate-800">
+                          {vLabel}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </Card>
+        </div>
       )}
     </div>
   );

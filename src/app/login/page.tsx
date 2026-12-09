@@ -21,19 +21,21 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
 
-  async function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    const form = e.currentTarget;
     setError("");
     const res = await fetch("/api/auth/login", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ email, password })
+      body: JSON.stringify({ email: email.trim().toLowerCase(), password })
     });
     if (!res.ok) {
       setError(t("auth.loginError"));
       return;
     }
-    location.href = "/dashboard/ads";
+    form.dataset.loggedIn = "1";
+    location.href = "/dashboard";
   }
 
   return (

@@ -8,15 +8,13 @@ import { planFromUser } from "@/lib/plans";
 import { hizSiniriAsimi } from "@/lib/rate-limit";
 
 export async function GET(req: Request) {
-  // Kota kontrolü zaten var; bu limit kota tüketmeyen planlarda da
-  // veritabanını ağır sorgu seliyle boğmayı engeller.
   const sinir = hizSiniriAsimi(req, "arama");
   if (sinir) return sinir;
 
   const user = await currentUser();
   if (!user) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
 
-  const plan = planFromUser(user as any);
+  const plan = planFromUser(user as never);
   const quota = await checkAndConsumeQuota({ userId: user.id, plan, metric: "ads_search_daily" });
   if (!quota.allowed) return NextResponse.json({ error: "QUOTA_EXCEEDED", usage: quota, upgradeRequired: true }, { status: 403 });
 
@@ -24,17 +22,25 @@ export async function GET(req: Request) {
   const q = url.searchParams.get("q")?.trim();
   const page = Math.max(1, Number(url.searchParams.get("page") || 1));
   const limit = Math.min(60, Math.max(1, Number(url.searchParams.get("limit") || 24)));
-  const status = url.searchParams.get("status");
+  const source = url.searchParams.get("source")?.toUpperCase();
+  const status = url.searchParams.get("status")?.toUpperCase();
   const niche = url.searchParams.get("niche");
-  const mediaType = url.searchParams.get("mediaType");
-  const country = url.searchParams.get("country");
+  const mediaType = url.searchParams.get("mediaType")?.toUpperCase();
+  const country = url.searchParams.get("country")?.toUpperCase();
+  const language = url.searchParams.get("language")?.trim();
+  const minDays = Math.max(0, Number(url.searchParams.get("minDays") || 0));
+  const minSpend = Math.max(0, Number(url.searchParams.get("minSpend") || 0));
   const sort = url.searchParams.get("sort") || "lastSeen_desc";
 
   const where: Prisma.AdWhereInput = {};
-  if (status) where.status = status as any;
+  if (source && source !== "ALL") where.source = source as never;
+  if (status && status !== "ALL") where.status = status as never;
   if (niche) where.niche = { contains: niche, mode: "insensitive" };
-  if (mediaType) where.mediaType = mediaType as any;
-  if (country) where.countries = { has: country };
+  if (mediaType && mediaType !== "ALL") where.mediaType = mediaType as never;
+  if (country && country !== "ALL") where.countries = { has: country };
+  if (language) where.language = { contains: language, mode: "insensitive" };
+  if (minDays > 0) where.daysRunning = { gte: minDays };
+  if (minSpend > 0) where.estimatedSpendMin = { gte: minSpend };
   if (q) {
     where.OR = [
       { primaryText: { contains: q, mode: "insensitive" } },
@@ -44,7 +50,13 @@ export async function GET(req: Request) {
   }
 
   const orderBy: Prisma.AdOrderByWithRelationInput =
-    sort === "rank_asc" ? { rankPercentile: "asc" } : sort === "days_desc" ? { daysRunning: "desc" } : { lastSeenAt: "desc" };
+    sort === "rank_asc"
+      ? { rankPercentile: "asc" }
+      : sort === "days_desc" || sort === "longest"
+      ? { daysRunning: "desc" }
+      : sort === "spend_desc"
+      ? { estimatedSpendMin: "desc" }
+      : { lastSeenAt: "desc" };
 
   const [total, rows, saved] = await Promise.all([
     prisma.ad.count({ where }),

@@ -15,7 +15,7 @@ export default async function WinnersPage({ searchParams }: { searchParams: Prom
   const q = params.q?.trim() || "";
   const requestedCountry = params.country?.toUpperCase();
   const country = requestedCountry && AD_COUNTRY_CODES.has(requestedCountry) ? requestedCountry : "ALL";
-  const tier = (["KAZANAN", "POTANSIYEL", "TEST", "ALL"] as const).includes(params.tier as never) ? params.tier as WinnerTier | "ALL" : "KAZANAN";
+  const tier = (["KAZANAN", "POTANSIYEL", "TEST", "ALL"] as const).includes(params.tier as never) ? params.tier as WinnerTier | "ALL" : "ALL";
 
   const where: Prisma.AdWhereInput = { brandPageId: { not: null } };
   if (q) {
@@ -26,8 +26,8 @@ export default async function WinnersPage({ searchParams }: { searchParams: Prom
     ]) }));
   }
   if (country !== "ALL") where.countries = { has: country };
-  const realAdsExist = await prisma.ad.count({ where: { externalAdId: { not: { startsWith: "demo_ad_" } } } }) > 0;
-  if (realAdsExist) where.externalAdId = { not: { startsWith: "demo_ad_" } };
+  const realMetaAdsExist = await prisma.ad.count({ where: { source: "META", externalAdId: { not: { startsWith: "demo_ad_" } } } }) > 0;
+  if (realMetaAdsExist) where.externalAdId = { not: { startsWith: "demo_ad_" } };
 
   const ads = await prisma.ad.findMany({
     where,

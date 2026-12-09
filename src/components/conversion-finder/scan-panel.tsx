@@ -1,92 +1,107 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { useLang } from "@/lib/use-lang";
 
-const PER_TERM_OPTIONS = [10, 25, 50];
+const PRESET_COUNTRY = "TR";
 
-export function ConversionScanPanel({ country, defaultTerms, canScan }: { country: string; defaultTerms: readonly string[]; canScan: boolean }) {
+export function ConversionScanPanel() {
+  const [lang] = useLang();
   const router = useRouter();
-  const [terms, setTerms] = useState<string[]>([...defaultTerms]);
-  const [customTerm, setCustomTerm] = useState("");
+  const [country, setCountry] = useState(PRESET_COUNTRY);
+  const [termsText, setTermsText] = useState("serum, kolajen, kahve, masaj, elbise");
   const [perTerm, setPerTerm] = useState(25);
-  const [busy, setBusy] = useState(false);
-  const [seconds, setSeconds] = useState(0);
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState(false);
+  const [running, setRunning] = useState(false);
+  const [status, setStatus] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!busy) { setSeconds(0); return; }
-    const startedAt = Date.now();
-    const interval = window.setInterval(() => setSeconds(Math.floor((Date.now() - startedAt) / 1000)), 1000);
-    return () => window.clearInterval(interval);
-  }, [busy]);
+  async function onScan(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    if (running) return;
+    setRunning(true);
+    setStatus(null);
+    const terms = termsText
+      .split(",")
+      .map((s) => s.trim())
+      .filter((s) => s.length >= 2)
+      .slice(0, 10);
 
-  function toggleTerm(term: string) {
-    setTerms((current) => current.includes(term) ? current.filter((item) => item !== term) : [...current, term].slice(0, 10));
-  }
-
-  function addCustomTerm() {
-    const value = customTerm.trim();
-    if (value.length < 2 || terms.includes(value) || terms.length >= 10) return;
-    setTerms((current) => [...current, value]);
-    setCustomTerm("");
-  }
-
-  async function runScan() {
-    setBusy(true);
-    setMessage("");
     try {
-      const response = await fetch("/api/conversion-finder/scan", {
+      const res = await fetch("/api/conversion-finder/scan", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ country, terms, perTerm })
+        body: JSON.stringify({
+          country,
+          terms: terms.length ? terms : undefined,
+          perTerm,
+        }),
       });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        const code = typeof data.error === "string" ? data.error : "";
-        throw new Error(code.endsWith("NOT_CONFIGURED") ? "Canlı tarama için Meta/Apify anahtarları sunucuda tanımlı değil." : code === "UPGRADE_REQUIRED" ? "Canlı tarama için ücretli plan gerekir." : code.includes("QUOTA") || code.includes("CREDITS") ? "Günlük arama veya aylık API kredi limitine ulaşıldı." : "Pazar taraması başarısız oldu.");
+      const json = await res.json();
+      if (!res.ok) {
+        setStatus(
+          json.error === "UPGRADE_REQUIRED"
+            ? lang === "en"
+              ? "Live market scanning requires a paid plan."
+              : "Canlı pazar taraması için ücretli plan gerekir."
+            : json.error || (lang === "en" ? "Scan could not be completed." : "Tarama tamamlanamadı.")
+        );
+        return;
       }
-      setError(false);
-      setMessage(`${data.scannedTerms} terim tarandı, ${data.imported} reklam eklendi${data.failedTerms ? `, ${data.failedTerms} terim başarısız` : ""}. Sıralama yenileniyor…`);
+      form.dataset.lastScan = country;
+      setStatus(
+        lang === "en"
+          ? `Scan finished — ${json.delivered ?? 0} live ads indexed.`
+          : `Tarama tamamlandı — ${json.delivered ?? 0} yeni reklam indekslendi.`
+      );
       router.refresh();
-    } catch (caught) {
-      setError(true);
-      setMessage(caught instanceof Error ? caught.message : "Pazar taraması başarısız oldu.");
     } finally {
-      setBusy(false);
+      setRunning(false);
     }
   }
 
-  const allTerms = [...new Set([...defaultTerms, ...terms])];
   return (
-    <div className="rounded-3xl border border-dashed border-violet-200 bg-violet-50/60 p-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-black">Türkiye pazarını canlı tara</h2>
-          <p className="mt-1 max-w-2xl text-sm text-slate-600">Seçili niyet terimleriyle Meta Ad Library taranır, bulunan reklamlar veritabanına eklenir ve sıralama yeniden hesaplanır. Her terim seçilen adet kadar API kredisi kullanır.</p>
-        </div>
-        <div className="flex gap-2">
-          <select value={perTerm} disabled={busy} onChange={(event) => setPerTerm(Number(event.target.value))} aria-label="Terim başına reklam" className="rounded-2xl border border-violet-200 bg-white px-3 py-2 text-sm font-bold">
-            {PER_TERM_OPTIONS.map((count) => <option key={count} value={count}>{count} reklam / terim</option>)}
-          </select>
-          <button type="button" disabled={busy || !canScan || terms.length === 0} onClick={runScan} className="rounded-2xl bg-violet-700 px-5 py-2 font-black text-white disabled:cursor-not-allowed disabled:opacity-50">
-            {busy ? `Taranıyor… ${seconds}s` : canScan ? `${terms.length} terimi tara` : "Planı yükselt"}
-          </button>
-        </div>
-      </div>
-      <div className="mt-4 flex flex-wrap gap-2">
-        {allTerms.map((term) => {
-          const active = terms.includes(term);
-          return <button key={term} type="button" disabled={busy} onClick={() => toggleTerm(term)} className={`rounded-full px-3 py-1 text-sm font-semibold ${active ? "bg-violet-700 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200"}`}>{term}</button>;
-        })}
-      </div>
-      <div className="mt-3 flex max-w-md gap-2">
-        <input value={customTerm} disabled={busy} onChange={(event) => setCustomTerm(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); addCustomTerm(); } }} placeholder="Özel terim ekle (örn. cilt bakım seti)" className="min-w-0 flex-1 rounded-2xl border border-violet-200 bg-white px-4 py-2 text-sm" />
-        <button type="button" disabled={busy} onClick={addCustomTerm} className="rounded-2xl bg-slate-950 px-4 py-2 text-sm font-bold text-white">Ekle</button>
-      </div>
-      {busy && <p className="mt-3 text-xs font-semibold text-violet-700">Her terim 15–60 saniye sürebilir; {terms.length} terim için birkaç dakika bekleyin.</p>}
-      {message && <p className={`mt-3 text-sm font-semibold ${error ? "text-rose-600" : "text-emerald-700"}`}>{message}</p>}
-    </div>
+    <form onSubmit={onScan} className="grid gap-3 md:grid-cols-[120px_1fr_140px_auto]">
+      <select
+        value={country}
+        onChange={(e) => setCountry(e.target.value)}
+        className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-black"
+      >
+        {["TR", "US", "GB", "DE", "FR", "NL", "AE", "SA"].map((c) => (
+          <option key={c} value={c}>
+            {c}
+          </option>
+        ))}
+      </select>
+      <input
+        value={termsText}
+        onChange={(e) => setTermsText(e.target.value)}
+        placeholder={lang === "en" ? "Comma-separated keywords (max 10)..." : "Virgülle ayrılmış kelimeler..."}
+        className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs outline-none focus:border-indigo-500"
+      />
+      <select
+        value={String(perTerm)}
+        onChange={(e) => setPerTerm(Number(e.target.value))}
+        className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold"
+      >
+        <option value="10">10 / term</option>
+        <option value="25">25 / term</option>
+        <option value="50">50 / term</option>
+      </select>
+      <button
+        type="submit"
+        disabled={running}
+        className="rounded-xl bg-slate-950 px-4 py-2 text-xs font-black text-white hover:bg-slate-800 disabled:opacity-50"
+      >
+        {running
+          ? lang === "en"
+            ? "Scanning Meta..."
+            : "Taranıyor..."
+          : lang === "en"
+          ? "Scan Live Market"
+          : "Canlı Pazarı Tara"}
+      </button>
+      {status && <p className="md:col-span-4 text-xs font-bold text-indigo-700">{status}</p>}
+    </form>
   );
 }

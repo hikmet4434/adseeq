@@ -20,11 +20,12 @@ export async function createSession(userId: string) {
     data: { userId, tokenHash, expiresAt }
   });
 
+  const isLocalHttp = /^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/i.test(process.env.NEXT_PUBLIC_APP_URL || "");
   const cookieStore = await cookies();
   cookieStore.set(AUTH_COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: process.env.NODE_ENV === "production" && !isLocalHttp,
     path: "/",
     expires: expiresAt
   });
