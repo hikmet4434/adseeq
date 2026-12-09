@@ -1,4 +1,6 @@
 import Script from "next/script";
+import { headers } from "next/headers";
+import { supportHeader, supportSnippet } from "@/lib/public-voice-support";
 import { Bricolage_Grotesque, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { TourVideoSection } from "@/components/tour-video-section";
 import { HomeShowcase } from "@/components/home-showcase";
@@ -25,7 +27,8 @@ const fontMono = JetBrains_Mono({
   display: "swap",
 });
 
-export default function HomePage() {
+export default async function HomePage() {
+  const showSupport = (await headers()).get(supportHeader) === "1";
   const fontClasses = `${fontDisplay.variable} ${fontSans.variable} ${fontMono.variable}`;
 
   return (
@@ -45,6 +48,7 @@ export default function HomePage() {
         fontClassName={fontClasses}
         tourSection={<TourVideoSection />}
       />
+      {showSupport ? <div dangerouslySetInnerHTML={{ __html: supportSnippet }} /> : null}
     </>
   );
 }

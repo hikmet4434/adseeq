@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import type { Lang } from "@/lib/use-lang";
 import { FEATURE_PILLARS, pickText } from "./data";
 
@@ -165,7 +164,7 @@ export function FeatureBoxes({ lang }: { lang: Lang }) {
 
                     <div className="mt-7 grid gap-3.5 sm:grid-cols-3">
                       {pillar.boxes.map((box) => (
-                        <Link
+                        <a
                           key={box.title.en}
                           href={box.href}
                           className={`${
@@ -218,7 +217,7 @@ export function FeatureBoxes({ lang }: { lang: Lang }) {
                             <span>{isEn ? "Open module" : "Modüle git"}</span>
                             <span aria-hidden="true">→</span>
                           </div>
-                        </Link>
+                        </a>
                       ))}
                     </div>
                   </div>

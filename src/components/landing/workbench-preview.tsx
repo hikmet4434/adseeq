@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import type { Lang } from "@/lib/use-lang";
 import { WORKBENCH_TABS, pickText, type WorkbenchKey } from "./data";
@@ -149,13 +148,13 @@ export function WorkbenchPreview({ lang }: { lang: Lang }) {
             </div>
 
             <div className="mt-8 flex flex-wrap items-center gap-3 pt-2">
-              <Link href={current.href} className="lp-btn-primary">
+              <a href={current.href} className="lp-btn-primary">
                 <span>{pickText(lang, current.ctaLabel)}</span>
                 <span aria-hidden="true">→</span>
-              </Link>
-              <Link href="/register" className="lp-btn-secondary">
+              </a>
+              <a href="/register" className="lp-btn-secondary">
                 {isEn ? "Try Free Workspace" : "Ücretsiz Başla"}
-              </Link>
+              </a>
             </div>
           </div>
 

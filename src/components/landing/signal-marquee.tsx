@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import type { Lang } from "@/lib/use-lang";
 import { AD_STREAM_ITEMS, TELEMETRY_STREAM_ITEMS, pickText } from "./data";
@@ -65,7 +64,7 @@ export function SignalMarquee({ lang }: { lang: Lang }) {
           {[...AD_STREAM_ITEMS, ...AD_STREAM_ITEMS].map((item, idx) => {
             const isDup = idx >= AD_STREAM_ITEMS.length;
             return (
-              <Link
+              <a
                 key={`${item.id}-${idx}`}
                 href={item.href}
                 aria-hidden={isDup ? "true" : undefined}
@@ -116,7 +115,7 @@ export function SignalMarquee({ lang }: { lang: Lang }) {
                     </span>
                   </div>
                 </div>
-              </Link>
+              </a>
             );
           })}
         </div>
@@ -128,7 +127,7 @@ export function SignalMarquee({ lang }: { lang: Lang }) {
           {[...TELEMETRY_STREAM_ITEMS, ...TELEMETRY_STREAM_ITEMS].map((card, idx) => {
             const isDup = idx >= TELEMETRY_STREAM_ITEMS.length;
             return (
-              <Link
+              <a
                 key={`${card.id}-${idx}`}
                 href={card.href}
                 aria-hidden={isDup ? "true" : undefined}
@@ -152,7 +151,7 @@ export function SignalMarquee({ lang }: { lang: Lang }) {
                 <p className="mt-1.5 text-xs leading-relaxed" style={{ color: "var(--lp-ink-soft)" }}>
                   {pickText(lang, card.detail)}
                 </p>
-              </Link>
+              </a>
             );
           })}
         </div>

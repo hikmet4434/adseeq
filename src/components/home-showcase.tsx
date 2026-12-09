@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { BrandLogo } from "@/components/brand-logo";
 import { LangSwitch } from "@/components/LangSwitch";
@@ -56,9 +55,9 @@ export function HomeShowcase({
       <header className="lp-header">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-6">
           <div className="flex items-center gap-8">
-            <Link href="/" className="shrink-0">
+            <a href="/" className="shrink-0">
               <BrandLogo />
-            </Link>
+            </a>
             <nav className="hidden items-center gap-6 text-xs font-semibold tracking-wide md:flex" style={{ color: "var(--lp-ink-soft)" }}>
               {navItems.map((item) =>
                 item.href.startsWith("#") ? (
@@ -66,9 +65,9 @@ export function HomeShowcase({
                     {item.label}
                   </a>
                 ) : (
-                  <Link key={item.href} href={item.href} className="transition-colors hover:text-[color:var(--lp-ink)]">
+                  <a key={item.href} href={item.href} className="transition-colors hover:text-[color:var(--lp-ink)]">
                     {item.label}
-                  </Link>
+                  </a>
                 )
               )}
             </nav>
@@ -76,7 +75,7 @@ export function HomeShowcase({
 
           <div className="flex items-center gap-2.5">
             <LangSwitch />
-            <Link
+            <a
               href="/login"
               className="hidden rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors sm:inline-flex"
               style={{
@@ -86,14 +85,14 @@ export function HomeShowcase({
               }}
             >
               {isEn ? "Sign In" : "Giriş Yap"}
-            </Link>
-            <Link
+            </a>
+            <a
               href="/register"
               className="hidden rounded-xl px-4 py-2 text-xs font-bold transition-opacity hover:opacity-90 sm:inline-flex"
               style={{ background: "var(--lp-ink)", color: "var(--lp-canvas)" }}
             >
               {isEn ? "Start Free" : "Ücretsiz Başla"}
-            </Link>
+            </a>
 
             <button
               id="lp-mobile-menu-toggle"
@@ -135,12 +134,12 @@ export function HomeShowcase({
                 </a>
               ))}
               <div className="mt-2 flex gap-2 pt-2 border-t" style={{ borderColor: "var(--lp-border)" }}>
-                <Link href="/login" className="lp-btn-secondary flex-1 text-center text-xs">
+                <a href="/login" className="lp-btn-secondary flex-1 text-center text-xs">
                   {isEn ? "Sign In" : "Giriş Yap"}
-                </Link>
-                <Link href="/register" className="lp-btn-primary flex-1 text-center text-xs">
+                </a>
+                <a href="/register" className="lp-btn-primary flex-1 text-center text-xs">
                   {isEn ? "Start Free" : "Ücretsiz Başla"}
-                </Link>
+                </a>
               </div>
             </div>
           </div>
@@ -174,13 +173,13 @@ export function HomeShowcase({
               </p>
 
               <div className="mt-8 flex flex-wrap items-center gap-3">
-                <Link href="/register" className="lp-btn-primary">
+                <a href="/register" className="lp-btn-primary">
                   <span>{isEn ? "Create Free Workspace" : "Ücretsiz Hesap Oluştur"}</span>
                   <span aria-hidden="true">→</span>
-                </Link>
-                <Link href="/dashboard/ads" className="lp-btn-secondary">
+                </a>
+                <a href="/dashboard/ads" className="lp-btn-secondary">
                   {isEn ? "Open Live Dashboard" : "Canlı Paneli İncele"}
-                </Link>
+                </a>
                 <a
                   href="#ozellik-turu"
                   className="inline-flex items-center gap-2 px-3 py-2 text-xs font-bold tracking-wide transition-opacity hover:opacity-75"
@@ -245,9 +244,9 @@ export function HomeShowcase({
                   {isEn ? "Start free, upgrade only when scaling." : "Ücretsiz başlayın, ölçekledikçe büyütün."}
                 </h2>
               </div>
-              <Link href="/pricing" className="lp-btn-secondary text-xs">
+              <a href="/pricing" className="lp-btn-secondary text-xs">
                 {isEn ? "Full Plan Comparison →" : "Tüm Planları & Para Birimlerini Gör →"}
-              </Link>
+              </a>
             </div>
 
             <div className="mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -290,7 +289,7 @@ export function HomeShowcase({
                     </p>
                   </div>
 
-                  <Link
+                  <a
                     href={plan.code === "FREE" ? "/register" : "/pricing"}
                     className={`mt-6 text-center text-xs ${plan.featured ? "lp-btn-primary" : "lp-btn-secondary"}`}
                   >
@@ -301,7 +300,7 @@ export function HomeShowcase({
                       : isEn
                       ? "Choose Plan"
                       : "Planı İncele"}
-                  </Link>
+                  </a>
                 </div>
               ))}
             </div>
@@ -361,12 +360,12 @@ export function HomeShowcase({
                   : "5 ağlı reklam istihbaratı, canlı Mağaza X-Ray, Landers fark takibi, AI Brifing Stüdyosu, birim ekonomi ve 12 araçlı MCP sunucusunu tek platformda birleştirir."}
               </p>
               <div className="mt-6 flex flex-wrap gap-3">
-                <Link href="/register" className="lp-btn-primary text-xs">
+                <a href="/register" className="lp-btn-primary text-xs">
                   {isEn ? "Launch Free Workspace" : "Ücretsiz Başla"}
-                </Link>
-                <Link href="/pricing" className="lp-btn-secondary text-xs">
+                </a>
+                <a href="/pricing" className="lp-btn-secondary text-xs">
                   {isEn ? "Pricing" : "Fiyatlandırma"}
-                </Link>
+                </a>
               </div>
             </div>
 
@@ -376,10 +375,10 @@ export function HomeShowcase({
                   {isEn ? "DISCOVER" : "KEŞFET"}
                 </div>
                 <ul className="mt-3 space-y-2.5 font-medium" style={{ color: "var(--lp-ink-soft)" }}>
-                  <li><Link href="/dashboard/ads" className="hover:text-[color:var(--lp-ink)]">5-Platform Ads</Link></li>
-                  <li><Link href="/dashboard/winners" className="hover:text-[color:var(--lp-ink)]">Winners</Link></li>
-                  <li><Link href="/dashboard/xray" className="hover:text-[color:var(--lp-ink)]">Storefront X-Ray</Link></li>
-                  <li><Link href="/dashboard/landers" className="hover:text-[color:var(--lp-ink)]">Landers & Diffs</Link></li>
+                  <li><a href="/dashboard/ads" className="hover:text-[color:var(--lp-ink)]">5-Platform Ads</a></li>
+                  <li><a href="/dashboard/winners" className="hover:text-[color:var(--lp-ink)]">Winners</a></li>
+                  <li><a href="/dashboard/xray" className="hover:text-[color:var(--lp-ink)]">Storefront X-Ray</a></li>
+                  <li><a href="/dashboard/landers" className="hover:text-[color:var(--lp-ink)]">Landers & Diffs</a></li>
                 </ul>
               </div>
 
@@ -388,10 +387,10 @@ export function HomeShowcase({
                   {isEn ? "CREATE & SCALE" : "ÜRET & ÖLÇEKLE"}
                 </div>
                 <ul className="mt-3 space-y-2.5 font-medium" style={{ color: "var(--lp-ink-soft)" }}>
-                  <li><Link href="/dashboard/briefs" className="hover:text-[color:var(--lp-ink)]">Creative Briefs</Link></li>
-                  <li><Link href="/dashboard/magic-ai" className="hover:text-[color:var(--lp-ink)]">Magic AI · VOC</Link></li>
-                  <li><Link href="/dashboard/launcher" className="hover:text-[color:var(--lp-ink)]">ROAS & Ad Launcher</Link></li>
-                  <li><Link href="/dashboard/brand-tracker" className="hover:text-[color:var(--lp-ink)]">Brand Tracker</Link></li>
+                  <li><a href="/dashboard/briefs" className="hover:text-[color:var(--lp-ink)]">Creative Briefs</a></li>
+                  <li><a href="/dashboard/magic-ai" className="hover:text-[color:var(--lp-ink)]">Magic AI · VOC</a></li>
+                  <li><a href="/dashboard/launcher" className="hover:text-[color:var(--lp-ink)]">ROAS & Ad Launcher</a></li>
+                  <li><a href="/dashboard/brand-tracker" className="hover:text-[color:var(--lp-ink)]">Brand Tracker</a></li>
                 </ul>
               </div>
 
@@ -400,10 +399,10 @@ export function HomeShowcase({
                   {isEn ? "PLATFORM" : "PLATFORM"}
                 </div>
                 <ul className="mt-3 space-y-2.5 font-medium" style={{ color: "var(--lp-ink-soft)" }}>
-                  <li><Link href="/dashboard/connect-ai" className="hover:text-[color:var(--lp-ink)]">Connect AI · MCP</Link></li>
-                  <li><Link href="/dashboard/tiktok-shop" className="hover:text-[color:var(--lp-ink)]">TikTok Shop</Link></li>
-                  <li><Link href="/pricing" className="hover:text-[color:var(--lp-ink)]">{isEn ? "Pricing" : "Fiyatlandırma"}</Link></li>
-                  <li><Link href="/login" className="hover:text-[color:var(--lp-ink)]">{isEn ? "Sign In" : "Giriş Yap"}</Link></li>
+                  <li><a href="/dashboard/connect-ai" className="hover:text-[color:var(--lp-ink)]">Connect AI · MCP</a></li>
+                  <li><a href="/dashboard/tiktok-shop" className="hover:text-[color:var(--lp-ink)]">TikTok Shop</a></li>
+                  <li><a href="/pricing" className="hover:text-[color:var(--lp-ink)]">{isEn ? "Pricing" : "Fiyatlandırma"}</a></li>
+                  <li><a href="/login" className="hover:text-[color:var(--lp-ink)]">{isEn ? "Sign In" : "Giriş Yap"}</a></li>
                 </ul>
               </div>
             </div>

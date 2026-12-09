@@ -16,6 +16,8 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  // Use a real navigation for the session-aware public document.
+  if (url.pathname === '/' && (req.mode === 'navigate' || req.destination === 'document')) return;
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/auth/') || url.pathname.startsWith('/webhook')) return;
   if (req.mode === 'navigate' || req.destination === 'document') {
     // navigate: network-first, offline'da cache'e dus
