@@ -64,6 +64,7 @@ type StoreDetailData = {
     daysRunning: number | null;
     landingUrl: string | null;
     productUrl: string | null;
+    externalAdId: string | null;
     brandName: string;
     creative: any;
   }>;
@@ -598,7 +599,7 @@ export function StoreDetailClient({
             {store.ads.map((ad) => (
               <Card key={ad.id} className="space-y-3">
                 {ad.creative && (
-                  <AdCreativeMedia creative={ad.creative} adLibraryUrl={ad.productUrl} className="h-44 w-full rounded-xl object-cover" />
+                  <AdCreativeMedia creative={ad.creative} adLibraryUrl={ad.productUrl} externalAdId={ad.externalAdId} source={ad.source} className="h-44 w-full rounded-xl object-cover" />
                 )}
                 <div className="flex items-center justify-between text-[11px] font-black">
                   <span className="rounded bg-slate-100 px-2 py-0.5 text-slate-700">{ad.source}</span>

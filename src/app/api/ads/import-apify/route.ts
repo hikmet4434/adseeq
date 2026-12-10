@@ -72,7 +72,7 @@ export async function POST(request: Request) {
     // dosyaları aynı Meta Ads Library sorgusunun medya katmanından tamamlanır.
     // İki uzak çağrı paralel çalışır; resmi kimlik eşleşmeleri önceliklidir, ancak
     // farklı sayfalama nedeniyle kimliği kesişmeyen ilgili medya sonuçları atılmaz.
-    const [meta, mediaRecords] = await Promise.all([
+    const [metaSettled, apifySettled] = await Promise.allSettled([
       searchMetaAds({
         searchTerm: parsed.data.searchTerm,
         country: parsed.data.country,
@@ -91,17 +91,69 @@ export async function POST(request: Request) {
         includeAboutPage: false
       })
     ]);
-    const mediaSelection = selectMediaRecordsForSearch(
-      mediaRecords,
-      meta.relevant,
-      parsed.data.searchTerm,
-      parsed.data.matchMode,
-      parsed.data.mediaType,
-      parsed.data.maxResults
-    );
-    const officialResult = await importApifyAds(meta.relevant);
-    const mediaResult = await importApifyAds(mediaSelection.records);
-    const delivered = Math.min(parsed.data.maxResults, mediaResult.imported);
+
+    const metaError =
+      metaSettled.status === "rejected"
+        ? metaSettled.reason instanceof Error && /^(META|APIFY)_[A-Z0-9_]+$/.test(metaSettled.reason.message)
+          ? metaSettled.reason.message
+          : "META_INGEST_FAILED"
+        : null;
+    const apifyError =
+      apifySettled.status === "rejected"
+        ? apifySettled.reason instanceof Error && /^APIFY_[A-Z0-9_]+$/.test(apifySettled.reason.message)
+          ? apifySettled.reason.message
+          : "APIFY_INGEST_FAILED"
+        : null;
+
+    if (metaSettled.status === "rejected" && apifySettled.status === "rejected") {
+      if (dailyReserved) await refundQuota({ userId: user.id, metric: "ads_search_daily" });
+      if (creditsReserved) await refundQuota({ userId: user.id, metric: "api_credits_monthly", amount: parsed.data.maxResults });
+      const primaryError = apifyError || metaError || "META_INGEST_FAILED";
+      const combined = [apifyError, metaError].filter(Boolean).join(" | ");
+      console.error("[import-apify] both providers failed:", combined);
+      await prisma.ingestJob.update({
+        where: { id: job.id },
+        data: {
+          status: "FAILED",
+          finishedAt: new Date(),
+          errorMessage: combined,
+          metadata: {
+            userId: user.id,
+            searchTerm: parsed.data.searchTerm,
+            country: parsed.data.country,
+            metaError,
+            apifyError
+          }
+        }
+      });
+      const status =
+        metaError?.endsWith("NOT_CONFIGURED") && apifyError?.endsWith("NOT_CONFIGURED")
+          ? 503
+          : apifyError === "APIFY_USAGE_LIMIT"
+          ? 402
+          : 502;
+      return NextResponse.json({ error: primaryError, metaError, apifyError }, { status });
+    }
+
+    const meta = metaSettled.status === "fulfilled" ? metaSettled.value : { received: 0, relevant: [] };
+    const mediaRecords = apifySettled.status === "fulfilled" ? apifySettled.value : [];
+
+    const mediaSelection = mediaRecords.length
+      ? selectMediaRecordsForSearch(
+          mediaRecords,
+          meta.relevant,
+          parsed.data.searchTerm,
+          parsed.data.matchMode,
+          parsed.data.mediaType,
+          parsed.data.maxResults
+        )
+      : { records: [], officialMatches: 0, fallbackMatches: 0 };
+
+    const officialResult = meta.relevant.length ? await importApifyAds(meta.relevant) : { imported: 0, failed: 0 };
+    const mediaResult = mediaSelection.records.length ? await importApifyAds(mediaSelection.records) : { imported: 0, failed: 0 };
+    const totalImported = Math.max(mediaResult.imported, officialResult.imported);
+    const delivered = Math.min(parsed.data.maxResults, totalImported);
+
     if (creditsReserved && delivered < parsed.data.maxResults) {
       await refundQuota({ userId: user.id, metric: "api_credits_monthly", amount: parsed.data.maxResults - delivered });
     }
@@ -110,17 +162,46 @@ export async function POST(request: Request) {
       data: {
         status: "COMPLETED",
         finishedAt: new Date(),
-        recordsImported: mediaResult.imported,
+        recordsImported: totalImported,
         recordsFailed: officialResult.failed + mediaResult.failed,
-        metadata: { userId: user.id, provider: "meta", searchTerm: parsed.data.searchTerm, country: parsed.data.country, mediaType: parsed.data.mediaType, matchMode: parsed.data.matchMode, status: parsed.data.status, maxResults: parsed.data.maxResults, received: meta.received, relevant: meta.relevant.length, mediaCandidates: mediaRecords.length, officialMediaMatches: mediaSelection.officialMatches, fallbackMediaMatches: mediaSelection.fallbackMatches, mediaEnriched: mediaResult.imported }
+        errorMessage: [metaError, apifyError].filter(Boolean).join(" | ") || null,
+        metadata: {
+          userId: user.id,
+          provider: metaError ? "apify" : "meta",
+          searchTerm: parsed.data.searchTerm,
+          country: parsed.data.country,
+          mediaType: parsed.data.mediaType,
+          matchMode: parsed.data.matchMode,
+          status: parsed.data.status,
+          maxResults: parsed.data.maxResults,
+          received: meta.received || mediaRecords.length,
+          relevant: meta.relevant.length || mediaSelection.records.length,
+          mediaCandidates: mediaRecords.length,
+          officialMediaMatches: mediaSelection.officialMatches,
+          fallbackMediaMatches: mediaSelection.fallbackMatches,
+          mediaEnriched: mediaResult.imported,
+          metaError,
+          apifyError
+        }
       }
     });
-    return NextResponse.json({ ok: true, provider: "meta", imported: mediaResult.imported, failed: officialResult.failed + mediaResult.failed, received: meta.received, relevant: meta.relevant.length, mediaCandidates: mediaRecords.length, mediaEnriched: mediaResult.imported });
+    return NextResponse.json({
+      ok: true,
+      provider: metaError ? "apify" : "meta",
+      imported: totalImported,
+      failed: officialResult.failed + mediaResult.failed,
+      received: meta.received || mediaRecords.length,
+      relevant: meta.relevant.length || mediaSelection.records.length,
+      mediaCandidates: mediaRecords.length,
+      mediaEnriched: mediaResult.imported,
+      metaWarning: metaError,
+      mediaWarning: apifyError
+    });
   } catch (error) {
     if (dailyReserved) await refundQuota({ userId: user.id, metric: "ads_search_daily" });
     if (creditsReserved) await refundQuota({ userId: user.id, metric: "api_credits_monthly", amount: parsed.data.maxResults });
     const code = error instanceof Error && /^(META|APIFY)_[A-Z0-9_]+$/.test(error.message) ? error.message : "META_INGEST_FAILED";
     await prisma.ingestJob.update({ where: { id: job.id }, data: { status: "FAILED", finishedAt: new Date(), errorMessage: code } });
-    return NextResponse.json({ error: code }, { status: code.endsWith("NOT_CONFIGURED") ? 503 : 502 });
+    return NextResponse.json({ error: code }, { status: code.endsWith("NOT_CONFIGURED") ? 503 : code === "APIFY_USAGE_LIMIT" ? 402 : 502 });
   }
 }

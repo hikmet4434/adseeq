@@ -428,6 +428,8 @@ export function AdsClient({
                 <AdCreativeMedia
                   creative={ad.creatives[0]}
                   adLibraryUrl={ad.productUrl}
+                  externalAdId={ad.isLocked ? null : ad.externalAdId}
+                  source={ad.source}
                   className="mb-4 h-44 w-full rounded-2xl object-cover"
                 />
                 <div className="font-black">{ad.headline || ad.brandPage?.name || "Ad"}</div>
@@ -547,7 +549,7 @@ export function AdsClient({
 
             <div className="mt-4 grid gap-5 md:grid-cols-[260px_1fr]">
               <div>
-                <AdCreativeMedia creative={modalAd.creatives[0]} adLibraryUrl={modalAd.productUrl} autoLoad className="h-60 w-full rounded-2xl object-cover" />
+                <AdCreativeMedia creative={modalAd.creatives[0]} adLibraryUrl={modalAd.productUrl} externalAdId={modalAd.isLocked ? null : modalAd.externalAdId} source={modalAd.source} autoLoad className="h-60 w-full rounded-2xl object-cover" />
                 <div className="mt-3 flex flex-col gap-2 text-xs font-bold">
                   <button type="button" onClick={() => copyAdText(modalAd)} className="rounded-xl bg-slate-100 px-3 py-2 text-slate-800">
                     {copiedId === modalAd.id ? t("ads.copied") : t("ads.copyText")}

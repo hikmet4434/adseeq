@@ -27,7 +27,10 @@ import { extractBearerOrHeaderKey, generateRawApiKey } from "../src/lib/api-key-
 import { handleMcpPublicMethod, MCP_TOOLS } from "../src/lib/mcp-server";
 import { MediaType } from "@prisma/client";
 import { looksLikeImageUrl } from "../src/lib/media-proxy";
-import { normalizeApifyAd } from "../src/lib/apify";
+import * as nodeFs from "node:fs/promises";
+import * as nodeOs from "node:os";
+import { classifyApifyHttpError, normalizeApifyAd, resolveMetaAdLibraryUrl } from "../src/lib/apify";
+import { buildCachedMediaResponse, readCachedMedia } from "../src/lib/media-cache";
 import { analyzeWinningAd } from "../src/lib/openai-analysis";
 
 test("storefront-xray detects Shopify, theme, apps, pixels, and pricing ladder", () => {
@@ -360,5 +363,80 @@ test("prisma runtime scripts remain self-contained without ../src imports missin
       false,
       `${filename} must not import from ../src or @/ because Dockerfile runner does not copy src/`
     );
+  }
+});
+
+test("classifyApifyHttpError classifies usage limits, tokens, actors, and HTTP codes", () => {
+  assert.equal(classifyApifyHttpError(402), "APIFY_USAGE_LIMIT");
+  assert.equal(classifyApifyHttpError(401), "APIFY_INVALID_TOKEN");
+  assert.equal(classifyApifyHttpError(403), "APIFY_FORBIDDEN");
+  assert.equal(classifyApifyHttpError(404), "APIFY_ACTOR_NOT_FOUND");
+  assert.equal(classifyApifyHttpError(400, "monthly-usage-limit-exceeded"), "APIFY_USAGE_LIMIT");
+  assert.equal(classifyApifyHttpError(500, "upstream failure"), "APIFY_HTTP_500");
+});
+
+test("resolveMetaAdLibraryUrl falls back cleanly for META ads and ignores demos or other networks", () => {
+  assert.equal(
+    resolveMetaAdLibraryUrl({ productUrl: null, source: "META", externalAdId: "123456789" }),
+    "https://www.facebook.com/ads/library/?id=123456789"
+  );
+  assert.equal(
+    resolveMetaAdLibraryUrl({ productUrl: "https://example.com/custom-ad", source: "META", externalAdId: "123" }),
+    "https://example.com/custom-ad"
+  );
+  assert.equal(
+    resolveMetaAdLibraryUrl({ productUrl: null, source: "META", externalAdId: "demo_video_1" }),
+    null
+  );
+  assert.equal(
+    resolveMetaAdLibraryUrl({ productUrl: null, source: "TIKTOK", externalAdId: "999" }),
+    null
+  );
+});
+
+test("media-cache serves 200, HEAD, 206 byte ranges, 416 invalid range, and blocks path traversal", async () => {
+  const prevCacheDir = process.env.MEDIA_CACHE_DIR;
+  const tmpDir = await nodeFs.mkdtemp(path.join(nodeOs.tmpdir(), "adseeq-media-cache-"));
+  process.env.MEDIA_CACHE_DIR = tmpDir;
+  try {
+    await nodeFs.writeFile(path.join(tmpDir, "vid_test_1234.video.bin"), "0123456789abcdef", "utf8");
+    await nodeFs.writeFile(
+      path.join(tmpDir, "vid_test_1234.video.json"),
+      JSON.stringify({ contentType: "video/mp4" }),
+      "utf8"
+    );
+
+    assert.equal(await readCachedMedia("../etc/passwd", "video"), null);
+    assert.equal(await readCachedMedia("bad/id", "video"), null);
+
+    const cached = await readCachedMedia("vid_test_1234", "video");
+    assert.ok(cached);
+    assert.equal(cached.size, 16);
+    assert.equal(cached.contentType, "video/mp4");
+
+    const fullRes = buildCachedMediaResponse(cached, null, "GET");
+    assert.equal(fullRes.status, 200);
+    assert.equal(fullRes.headers.get("content-length"), "16");
+    assert.equal(fullRes.headers.get("x-media-cache"), "HIT");
+    assert.equal(await fullRes.text(), "0123456789abcdef");
+
+    const headRes = buildCachedMediaResponse(cached, null, "HEAD");
+    assert.equal(headRes.status, 200);
+    assert.equal(headRes.headers.get("content-length"), "16");
+    assert.equal(headRes.body, null);
+
+    const rangeRes = buildCachedMediaResponse(cached, "bytes=2-5", "GET");
+    assert.equal(rangeRes.status, 206);
+    assert.equal(rangeRes.headers.get("content-range"), "bytes 2-5/16");
+    assert.equal(rangeRes.headers.get("content-length"), "4");
+    assert.equal(await rangeRes.text(), "2345");
+
+    const invalidRes = buildCachedMediaResponse(cached, "bytes=100-200", "GET");
+    assert.equal(invalidRes.status, 416);
+    assert.equal(invalidRes.headers.get("content-range"), "bytes */16");
+  } finally {
+    if (prevCacheDir === undefined) delete process.env.MEDIA_CACHE_DIR;
+    else process.env.MEDIA_CACHE_DIR = prevCacheDir;
+    await nodeFs.rm(tmpDir, { recursive: true, force: true });
   }
 });

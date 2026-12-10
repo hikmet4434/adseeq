@@ -47,6 +47,7 @@ export default async function DashboardHomePage() {
 
   const ranked = rankWinners(candidateAds).slice(0, 4).map(({ ad, winner }) => ({
     id: ad.id,
+    externalAdId: ad.externalAdId,
     headline: ad.headline,
     daysRunning: ad.daysRunning,
     source: ad.source,

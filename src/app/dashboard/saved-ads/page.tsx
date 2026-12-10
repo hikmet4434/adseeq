@@ -84,6 +84,7 @@ export default async function SavedAdsPage({
       estimatedSpendMax: item.ad.estimatedSpendMax,
       landingUrl: item.ad.landingUrl,
       productUrl: item.ad.productUrl,
+      externalAdId: item.ad.externalAdId,
       countries: item.ad.countries,
       brandPage: item.ad.brandPage,
       creative: item.ad.creatives[0]

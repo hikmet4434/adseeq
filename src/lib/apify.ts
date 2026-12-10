@@ -2,6 +2,34 @@ import { AdSource, AdStatus, MediaType, Prisma } from "@prisma/client";
 import { scheduleSemanticIndex } from "@/lib/semantic/worker";
 import { prisma } from "@/lib/db";
 import { AdSearchMatchMode, filterRelevantAds } from "@/lib/ad-search";
+import { scheduleMediaCacheWarmup } from "@/lib/media-cache";
+
+export function resolveMetaAdLibraryUrl(input: {
+  productUrl?: string | null;
+  source?: string | null;
+  externalAdId?: string | null;
+}): string | null {
+  const existing = input.productUrl?.trim();
+  if (existing && /^https?:\/\//i.test(existing)) return existing;
+  const extId = input.externalAdId?.trim();
+  if (!extId || extId.startsWith("demo_")) return null;
+  if (input.source && input.source !== "META") return null;
+  return `https://www.facebook.com/ads/library/?id=${encodeURIComponent(extId)}`;
+}
+
+export function classifyApifyHttpError(status: number, bodyTextOrType?: string | null): string {
+  const detail = (bodyTextOrType || "").toLowerCase();
+  if (
+    status === 402 ||
+    /usage[-_\s]?limit|monthly[-_\s]?limit|credit|payment|balance|exceeded/.test(detail)
+  ) {
+    return "APIFY_USAGE_LIMIT";
+  }
+  if (status === 401) return "APIFY_INVALID_TOKEN";
+  if (status === 403) return "APIFY_FORBIDDEN";
+  if (status === 404) return "APIFY_ACTOR_NOT_FOUND";
+  return `APIFY_HTTP_${status}`;
+}
 
 const APIFY_API_BASE = "https://api.apify.com/v2";
 const DEFAULT_ACTOR_ID = "aiscraperdev~facebook-meta-ads-library-scraper";
@@ -198,7 +226,11 @@ export function normalizeApifyAd(record: JsonRecord) {
     description: stringValue(record, "ctaDescription", "description", "ad_description"),
     ctaText: stringValue(record, "ctaText", "ctaType", "callToAction", "cta_text"),
     landingUrl: stringValue(record, "ctaUrl", "landingUrl", "linkUrl", "landing_page_url"),
-    productUrl: stringValue(record, "adLibraryURL", "adLibraryUrl", "ad_library_url"),
+    productUrl: resolveMetaAdLibraryUrl({
+      productUrl: stringValue(record, "adLibraryURL", "adLibraryUrl", "ad_library_url"),
+      source: "META",
+      externalAdId
+    }),
     language: stringValue(record, "language"),
     countries,
     firstSeenAt,
@@ -239,7 +271,16 @@ export async function runApifyActor(input: ApifyIngestInput) {
       signal: controller.signal,
       cache: "no-store"
     });
-    if (!response.ok) throw new Error(`APIFY_HTTP_${response.status}`);
+    if (!response.ok) {
+      const errBody = (await response.json().catch(() => null)) as
+        | { error?: { type?: unknown; message?: unknown } }
+        | null;
+      const errDetail = [errBody?.error?.type, errBody?.error?.message]
+        .filter((v): v is string => typeof v === "string" && v.trim().length > 0)
+        .join(" ");
+      console.error("[apify]", actorId, response.status, errDetail.slice(0, 120));
+      throw new Error(classifyApifyHttpError(response.status, errDetail));
+    }
     const payload: unknown = await response.json();
     if (!Array.isArray(payload)) throw new Error("APIFY_INVALID_RESPONSE");
     return payload.filter((item): item is JsonRecord => Boolean(item) && typeof item === "object" && !Array.isArray(item));
@@ -328,6 +369,7 @@ export async function importApifyAds(records: JsonRecord[]) {
   let imported = 0;
   let failed = 0;
   const importedIds: string[] = [];
+  const freshCreatives: Array<{ id: string; type: string; url: string; thumbnailUrl: string | null }> = [];
   for (const record of records) {
     const item = normalizeApifyAd(record);
     if (!item) { failed += 1; continue; }
@@ -359,9 +401,13 @@ export async function importApifyAds(records: JsonRecord[]) {
           createdAtSource: item.createdAtSource, daysRunning: item.daysRunning, estimatedReachMin: item.estimatedReachMin,
           estimatedSpendMin: item.estimatedSpendMin, raw: item.raw,
           ...(creative ? { creatives: { deleteMany: {}, create: creative } } : {})
+        },
+        include: {
+          creatives: { select: { id: true, type: true, url: true, thumbnailUrl: true } }
         }
       });
       importedIds.push(saved.id);
+      freshCreatives.push(...saved.creatives);
       imported += 1;
     } catch {
       failed += 1;
@@ -369,5 +415,6 @@ export async function importApifyAds(records: JsonRecord[]) {
   }
   // Akıllı arama açıksa yeni reklamlar beklemeden (Meta görsel bağlantıları tazeyken) indekslenir.
   scheduleSemanticIndex("ad", importedIds);
+  scheduleMediaCacheWarmup(freshCreatives);
   return { imported, failed };
 }
