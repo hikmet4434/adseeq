@@ -1,19 +1,23 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLang } from "@/lib/use-lang";
 
 const PRESET_COUNTRY = "TR";
 
-export function ConversionScanPanel() {
+export function ConversionScanPanel({ initialCountry = PRESET_COUNTRY }: { initialCountry?: string } = {}) {
   const [lang] = useLang();
   const router = useRouter();
-  const [country, setCountry] = useState(PRESET_COUNTRY);
+  const [country, setCountry] = useState(initialCountry || PRESET_COUNTRY);
   const [termsText, setTermsText] = useState("serum, kolajen, kahve, masaj, elbise");
   const [perTerm, setPerTerm] = useState(25);
   const [running, setRunning] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (initialCountry) setCountry(initialCountry);
+  }, [initialCountry]);
 
   async function onScan(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -49,10 +53,11 @@ export function ConversionScanPanel() {
         return;
       }
       form.dataset.lastScan = country;
+      const count = json.imported ?? json.delivered ?? 0;
       setStatus(
         lang === "en"
-          ? `Scan finished — ${json.delivered ?? 0} live ads indexed.`
-          : `Tarama tamamlandı — ${json.delivered ?? 0} yeni reklam indekslendi.`
+          ? `Scan finished — ${count} live ads indexed.`
+          : `Tarama tamamlandı — ${count} yeni reklam indekslendi.`
       );
       router.refresh();
     } finally {

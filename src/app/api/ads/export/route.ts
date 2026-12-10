@@ -18,21 +18,52 @@ export async function GET(request: Request) {
 
   const url = new URL(request.url);
   const q = url.searchParams.get("q")?.trim();
+  const exclude = url.searchParams.get("exclude")?.trim();
   const source = url.searchParams.get("source")?.toUpperCase();
   const country = url.searchParams.get("country")?.toUpperCase();
   const status = url.searchParams.get("status")?.toUpperCase();
+  const mediaType = url.searchParams.get("mediaType")?.toUpperCase();
+  const niche = url.searchParams.get("niche")?.trim();
+  const language = url.searchParams.get("language")?.trim();
+  const minDays = Math.max(0, Number(url.searchParams.get("minDays") || 0));
+  const minSpend = Math.max(0, Number(url.searchParams.get("minSpend") || 0));
 
   const where: Prisma.AdWhereInput = {};
   if (source && source !== "ALL") where.source = source as never;
   if (country && country !== "ALL") where.countries = { has: country };
   if (status && status !== "ALL") where.status = status as never;
+  if (mediaType && mediaType !== "ALL") where.mediaType = mediaType as never;
+  if (niche) where.niche = { contains: niche, mode: "insensitive" };
+  if (language) where.language = { contains: language, mode: "insensitive" };
+  if (minDays > 0) where.daysRunning = { gte: minDays };
+  if (minSpend > 0) where.estimatedSpendMin = { gte: minSpend };
+  const andConds: Prisma.AdWhereInput[] = [];
   if (q) {
-    where.OR = [
-      { headline: { contains: q, mode: "insensitive" } },
-      { primaryText: { contains: q, mode: "insensitive" } },
-      { brandPage: { name: { contains: q, mode: "insensitive" } } }
-    ];
+    andConds.push({
+      OR: [
+        { headline: { contains: q, mode: "insensitive" } },
+        { primaryText: { contains: q, mode: "insensitive" } },
+        { brandPage: { name: { contains: q, mode: "insensitive" } } }
+      ]
+    });
   }
+  if (exclude) {
+    andConds.push({
+      NOT: {
+        OR: [
+          { headline: { contains: exclude, mode: "insensitive" } },
+          { primaryText: { contains: exclude, mode: "insensitive" } },
+          { brandPage: { name: { contains: exclude, mode: "insensitive" } } }
+        ]
+      }
+    });
+  }
+  if (andConds.length) where.AND = andConds;
+
+  const realAdsWhere: Prisma.AdWhereInput = { externalAdId: { not: { startsWith: "demo_" } } };
+  if (source && source !== "ALL") realAdsWhere.source = source as never;
+  const realAdsExist = (await prisma.ad.count({ where: realAdsWhere })) > 0;
+  if (realAdsExist) where.externalAdId = { not: { startsWith: "demo_" } };
 
   const ads = await prisma.ad.findMany({
     where,

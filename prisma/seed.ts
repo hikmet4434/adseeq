@@ -77,7 +77,7 @@ const stores = [
   {
     domain: "petpro-demo.com",
     name: "PetPro Demo",
-    logoUrl: "https://placehold.co/96x96/7c3aed/ffffff?text=PP",
+    logoUrl: "/images/landing/stream-smart-collar.png",
     country: "US",
     currency: "USD",
     language: "en",
@@ -99,7 +99,7 @@ const stores = [
   {
     domain: "glowly-demo.com",
     name: "Glowly Demo",
-    logoUrl: "https://placehold.co/96x96/ec4899/ffffff?text=GL",
+    logoUrl: "/images/landing/stream-led-sculptor.png",
     country: "GB",
     currency: "GBP",
     language: "en",
@@ -121,7 +121,7 @@ const stores = [
   {
     domain: "fitfuel-demo.com",
     name: "FitFuel Demo",
-    logoUrl: "https://placehold.co/96x96/16a34a/ffffff?text=FF",
+    logoUrl: "/images/landing/stream-matcha-blend.png",
     country: "US",
     currency: "USD",
     language: "en",
@@ -143,7 +143,7 @@ const stores = [
   {
     domain: "homezen-demo.com",
     name: "HomeZen Demo",
-    logoUrl: "https://placehold.co/96x96/0ea5e9/ffffff?text=HZ",
+    logoUrl: "/images/landing/stream-aroma-diffuser.png",
     country: "DE",
     currency: "EUR",
     language: "de",
@@ -377,13 +377,13 @@ async function main() {
       const handle = String(title).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
       await prisma.storeProduct.upsert({
         where: { id: `${store.id}_${handle}` },
-        update: { title: String(title), price: Number(price), isBestSeller: Boolean(best) },
+        update: { title: String(title), price: Number(price), isBestSeller: Boolean(best), imageUrl: s.logoUrl },
         create: {
           id: `${store.id}_${handle}`,
           storeId: store.id,
           title: String(title),
           handle,
-          imageUrl: `https://placehold.co/320x240/f1f5f9/0f172a?text=${encodeURIComponent(String(title))}`,
+          imageUrl: s.logoUrl,
           productUrl: `https://${s.domain}/products/${handle}`,
           price: Number(price),
           compareAtPrice: Number(price) * 1.6,
@@ -409,6 +409,13 @@ async function main() {
       });
     }
   }
+
+  const domainThumbs: Record<string, string> = {
+    "petpro-demo.com": "/images/landing/stream-smart-collar.png",
+    "glowly-demo.com": "/images/landing/stream-led-sculptor.png",
+    "fitfuel-demo.com": "/images/landing/stream-matcha-blend.png",
+    "homezen-demo.com": "/images/landing/stream-aroma-diffuser.png"
+  };
 
   let adIndex = 1;
   for (const a of adCopy) {
@@ -446,22 +453,35 @@ async function main() {
         rankGrowth: a.rank < 20 ? "Rising" : "Stable"
       }
     });
-    await prisma.adCreative.create({
-      data: {
-        adId: ad.id,
-        type: a.media,
-        url: `https://placehold.co/640x480/111827/ffffff?text=${encodeURIComponent(a.headline)}`,
-        thumbnailUrl: `https://placehold.co/640x480/111827/ffffff?text=${encodeURIComponent(a.headline)}`,
-        durationSeconds: a.media === MediaType.VIDEO ? 30 + adIndex : null
+    const thumb = domainThumbs[a.domain] || "/images/landing/stream-led-sculptor.png";
+    const creativeUrl = a.media === MediaType.VIDEO ? "/media/demo-ad.mp4" : thumb;
+    const existingCreatives = await prisma.adCreative.findMany({ where: { adId: ad.id } });
+    if (existingCreatives.length === 0) {
+      await prisma.adCreative.create({
+        data: {
+          adId: ad.id,
+          type: a.media,
+          url: creativeUrl,
+          thumbnailUrl: thumb,
+          durationSeconds: a.media === MediaType.VIDEO ? 3 : null
+        }
+      });
+    } else if (existingCreatives.some((c) => c.url.startsWith("https://placehold.co/"))) {
+      await prisma.adCreative.updateMany({
+        where: { adId: ad.id, url: { startsWith: "https://placehold.co/" } },
+        data: { url: creativeUrl, thumbnailUrl: thumb }
+      });
+    }
+    const existingTags = await prisma.aITag.count({ where: { adId: ad.id } });
+    if (existingTags === 0) {
+      for (const [type, value] of [
+        ["hook", a.text.split(".")[0]],
+        ["angle", `${a.niche} winning angle`],
+        ["persona", `${a.niche} buyers`],
+        ["emotion", a.rank < 15 ? "Urgency" : "Trust"]
+      ]) {
+        await prisma.aITag.create({ data: { adId: ad.id, type, value, confidence: 0.91, model: "seed-demo", promptVersion: "v0" } });
       }
-    });
-    for (const [type, value] of [
-      ["hook", a.text.split(".")[0]],
-      ["angle", `${a.niche} winning angle`],
-      ["persona", `${a.niche} buyers`],
-      ["emotion", a.rank < 15 ? "Urgency" : "Trust"]
-    ]) {
-      await prisma.aITag.create({ data: { adId: ad.id, type, value, confidence: 0.91, model: "seed-demo", promptVersion: "v0" } });
     }
     adIndex++;
   }
@@ -545,14 +565,15 @@ async function main() {
         rankGrowth: "Rising"
       }
     });
+    const mThumb = domainThumbs[m.domain] || "/images/landing/stream-led-sculptor.png";
     await prisma.adCreative.deleteMany({ where: { adId: createdAd.id } });
     await prisma.adCreative.create({
       data: {
         adId: createdAd.id,
         type: m.media,
-        url: `https://placehold.co/640x480/1e1b4b/ffffff?text=${encodeURIComponent(m.source + " " + m.headline.slice(0, 18))}`,
-        thumbnailUrl: `https://placehold.co/640x480/1e1b4b/ffffff?text=${encodeURIComponent(m.source + " " + m.headline.slice(0, 18))}`,
-        durationSeconds: m.media === MediaType.VIDEO ? 28 : null
+        url: m.media === MediaType.VIDEO ? "/media/demo-ad.mp4" : mThumb,
+        thumbnailUrl: mThumb,
+        durationSeconds: m.media === MediaType.VIDEO ? 3 : null
       }
     });
   }
@@ -635,12 +656,13 @@ async function main() {
 
   for (const l of landerSeeds) {
     const storeRow = await prisma.store.findUnique({ where: { domain: l.domain } });
+    const thumb = domainThumbs[l.domain] || "/images/landing/feature-3d-xray.png";
     const lander = await prisma.lander.upsert({
       where: { url: l.url },
-      update: { activeAdsCount: l.activeAdsCount, adsGrowthPct: l.adsGrowthPct, daysRunningMax: l.daysRunningMax },
+      update: { activeAdsCount: l.activeAdsCount, adsGrowthPct: l.adsGrowthPct, daysRunningMax: l.daysRunningMax, screenshotUrl: thumb },
       create: {
         ...l,
-        screenshotUrl: `https://placehold.co/640x400/eef2ff/312e81?text=${encodeURIComponent(l.pageType + ": " + l.domain)}`,
+        screenshotUrl: thumb,
         excerpt: `${l.title} — ${l.headings.join(" | ")}`,
         storeId: storeRow?.id || null,
         firstSeenAt: daysAgo(l.daysRunningMax),
@@ -674,15 +696,15 @@ async function main() {
 
   // TikTok Shop Demo Products
   const tiktokDemo = [
-    { externalId: "tt_demo_1", title: "Cryo Ice Facial Roller & Gua Sha Set", shopName: "GlowLab Official", region: "US", currency: "USD", price: 24.9, originalPrice: 39.9, soldCount: 18420, rating: 4.8, reviewCount: 2340, category: "Beauty & Personal Care", imageUrl: "https://placehold.co/400x400/fdf2f8/831843?text=Ice+Roller" },
-    { externalId: "tt_demo_2", title: "Portable Neck & Desk Turbo Mini Fan", shopName: "AeroBreeze Co", region: "US", currency: "USD", price: 19.99, originalPrice: 34.99, soldCount: 31200, rating: 4.7, reviewCount: 4120, category: "Home & Gadgets", imageUrl: "https://placehold.co/400x400/eff6ff/1e3a8a?text=Mini+Fan" },
-    { externalId: "tt_demo_3", title: "Self-Cleaning Pet Grooming Steam Brush", shopName: "Pawsome Care", region: "GB", currency: "GBP", price: 16.5, originalPrice: 29.0, soldCount: 12950, rating: 4.9, reviewCount: 1680, category: "Pet Supplies", imageUrl: "https://placehold.co/400x400/ecfdf5/064e3b?text=Steam+Brush" },
-    { externalId: "tt_demo_4", title: "Mushroom Matcha Focus Latte Blend", shopName: "FitFuel Studio", region: "US", currency: "USD", price: 34.0, originalPrice: 44.0, soldCount: 9400, rating: 4.8, reviewCount: 890, category: "Health & Supplements", imageUrl: "https://placehold.co/400x400/f0fdf4/14532d?text=Focus+Blend" }
+    { externalId: "tt_demo_1", title: "Cryo Ice Facial Roller & Gua Sha Set", shopName: "GlowLab Official", region: "US", currency: "USD", price: 24.9, originalPrice: 39.9, soldCount: 18420, rating: 4.8, reviewCount: 2340, category: "Beauty & Personal Care", imageUrl: "/images/landing/stream-led-sculptor.png" },
+    { externalId: "tt_demo_2", title: "Portable Neck & Desk Turbo Mini Fan", shopName: "AeroBreeze Co", region: "US", currency: "USD", price: 19.99, originalPrice: 34.99, soldCount: 31200, rating: 4.7, reviewCount: 4120, category: "Home & Gadgets", imageUrl: "/images/landing/stream-aroma-diffuser.png" },
+    { externalId: "tt_demo_3", title: "Self-Cleaning Pet Grooming Steam Brush", shopName: "Pawsome Care", region: "GB", currency: "GBP", price: 16.5, originalPrice: 29.0, soldCount: 12950, rating: 4.9, reviewCount: 1680, category: "Pet Supplies", imageUrl: "/images/landing/stream-smart-collar.png" },
+    { externalId: "tt_demo_4", title: "Mushroom Matcha Focus Latte Blend", shopName: "FitFuel Studio", region: "US", currency: "USD", price: 34.0, originalPrice: 44.0, soldCount: 9400, rating: 4.8, reviewCount: 890, category: "Health & Supplements", imageUrl: "/images/landing/stream-matcha-blend.png" }
   ];
   for (const tp of tiktokDemo) {
     await prisma.tikTokProduct.upsert({
       where: { externalId: tp.externalId },
-      update: { soldCount: tp.soldCount, rating: tp.rating, reviewCount: tp.reviewCount },
+      update: { soldCount: tp.soldCount, rating: tp.rating, reviewCount: tp.reviewCount, imageUrl: tp.imageUrl },
       create: { ...tp, productUrl: `https://shop.tiktok.com/view/product/${tp.externalId}` }
     });
   }

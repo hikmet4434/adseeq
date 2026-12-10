@@ -100,31 +100,60 @@ function dateValue(value: unknown) {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
-function firstMediaUrl(record: JsonRecord) {
+function firstVideoUrl(record: JsonRecord) {
   return deepUrlValue(
     record,
-    "videoHdUrl", "video_hd_url", "videoSdUrl", "video_sd_url", "videoUrl", "video_url", "videoUrls",
-    "originalImageUrl", "original_image_url", "resizedImageUrl", "resized_image_url", "imageUrl", "image_url", "imageUrls",
-    "videoPreviewImageUrl", "video_preview_image_url", "videoPreviewImageUrls"
+    "videoHdUrl",
+    "video_hd_url",
+    "videoSdUrl",
+    "video_sd_url",
+    "watermarkedVideoHdUrl",
+    "watermarked_video_hd_url",
+    "watermarkedVideoSdUrl",
+    "watermarked_video_sd_url",
+    "videoUrl",
+    "video_url",
+    "videoUrls"
+  );
+}
+
+function firstImageUrl(record: JsonRecord) {
+  return deepUrlValue(
+    record,
+    "originalImageUrl",
+    "original_image_url",
+    "resizedImageUrl",
+    "resized_image_url",
+    "imageUrl",
+    "image_url",
+    "imageUrls"
   );
 }
 
 function firstThumbnailUrl(record: JsonRecord) {
   return deepUrlValue(
     record,
-    "videoPreviewImageUrl", "video_preview_image_url", "videoPreviewImageUrls",
-    "thumbnailUrl", "thumbnail_url",
-    "originalImageUrl", "original_image_url", "resizedImageUrl", "resized_image_url", "imageUrl", "image_url", "imageUrls"
+    "videoPreviewImageUrl",
+    "video_preview_image_url",
+    "videoPreviewImageUrls",
+    "thumbnailUrl",
+    "thumbnail_url",
+    "originalImageUrl",
+    "original_image_url",
+    "resizedImageUrl",
+    "resized_image_url",
+    "imageUrl",
+    "image_url",
+    "imageUrls"
   );
 }
 
-function mappedMediaType(record: JsonRecord): MediaType {
+function mappedMediaType(record: JsonRecord, videoUrl: string | null, imageUrl: string | null): MediaType {
+  if (videoUrl) return MediaType.VIDEO;
   const raw = stringValue(record, "mediaType", "media_type", "adFormat", "ad_format")?.toUpperCase();
-  if (raw === "VIDEO") return MediaType.VIDEO;
-  if (raw === "IMAGE" || raw === "MEME") return MediaType.IMAGE;
   if (raw === "CAROUSEL" || raw === "DPA") return MediaType.CAROUSEL;
-  if (deepUrlValue(record, "videoHdUrl", "video_hd_url", "videoSdUrl", "video_sd_url", "videoUrl", "video_url", "videoUrls")) return MediaType.VIDEO;
-  if (deepUrlValue(record, "originalImageUrl", "original_image_url", "resizedImageUrl", "resized_image_url", "imageUrl", "image_url", "imageUrls")) return MediaType.IMAGE;
+  if (raw === "IMAGE" || raw === "MEME" || imageUrl) return MediaType.IMAGE;
+  if (raw === "VIDEO") return MediaType.VIDEO;
   return MediaType.UNKNOWN;
 }
 
@@ -145,8 +174,12 @@ export function normalizeApifyAd(record: JsonRecord) {
   const country = stringValue(record, "country", "pageCountry", "page_country");
   if (!countries.length && country) countries.push(country);
 
+  const videoUrl = firstVideoUrl(record);
+  const imageUrl = firstImageUrl(record);
   const thumbnailUrl = firstThumbnailUrl(record);
-  const creativeUrl = firstMediaUrl(record) || thumbnailUrl;
+  const creativeUrl = videoUrl || imageUrl || thumbnailUrl;
+  const mediaType = mappedMediaType(record, videoUrl, imageUrl);
+  const creativeType = videoUrl ? MediaType.VIDEO : creativeUrl ? MediaType.IMAGE : mediaType;
 
   return {
     externalAdId,
@@ -157,7 +190,9 @@ export function normalizeApifyAd(record: JsonRecord) {
     pageLikes: numberValue(record.pageLikes),
     pageFollowers: numberValue(record.pageInstagramFollowers),
     status,
-    mediaType: mappedMediaType(record),
+    mediaType,
+    creativeType,
+    videoUrl,
     primaryText,
     headline: stringValue(record, "ctaHeadline", "headline", "title", "ad_headline"),
     description: stringValue(record, "ctaDescription", "description", "ad_description"),
@@ -306,7 +341,7 @@ export async function importApifyAds(records: JsonRecord[]) {
         });
         brandPageId = brand.id;
       }
-      const creative = item.creativeUrl ? { type: item.mediaType, url: item.creativeUrl, thumbnailUrl: item.thumbnailUrl } : null;
+      const creative = item.creativeUrl ? { type: item.creativeType, url: item.creativeUrl, thumbnailUrl: item.thumbnailUrl } : null;
       const saved = await prisma.ad.upsert({
         where: { source_externalAdId: { source: AdSource.META, externalAdId: item.externalAdId } },
         create: {

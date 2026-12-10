@@ -144,7 +144,90 @@ const winningAdSchema = {
   required: ["verdict", "whyItWins", "hook", "offer", "audience", "variations", "testPlan", "landingPageReview"]
 };
 
+function buildHeuristicWinnerAnalysis(ad: WinningAdInput): WinningAdAnalysis & { model: string } {
+  const brandName = ad.brand || "Competitor Brand";
+  const productTitle = ad.headline || brandName;
+  const targetMarket = ad.targetMarket || ad.countries[0] || "Global";
+  const days = ad.daysRunning ?? 14;
+  const variants = Math.max(1, ad.variantCount || 1);
+  const firstSentence = (ad.primaryText || ad.headline || `${productTitle} problem-solution opener`).split(/[.!?\n]/)[0]!.trim();
+  const offerText =
+    ad.landingPage?.offers?.filter(Boolean).slice(0, 2).join(" · ") ||
+    ad.landingPage?.prices?.filter(Boolean).slice(0, 2).join(" / ") ||
+    ad.ctaText ||
+    "Direct value proposition + urgency CTA";
+  const platformsLabel = ad.platforms.length ? ad.platforms.join(", ") : "Meta";
+  const countriesLabel = ad.countries.length ? ad.countries.join(", ") : targetMarket;
+
+  return {
+    verdict: `${brandName} ("${productTitle}") scores ${ad.winnerScore}/100 (${ad.status}, ${days}d active, ${variants} variation${variants === 1 ? "" : "s"} on ${platformsLabel}).`,
+    whyItWins: [
+      `Sustained ${days}-day delivery signals positive unit economics rather than a one-week test.`,
+      `${variants} creative variation${variants === 1 ? "" : "s"} across ${countriesLabel} confirm active horizontal and creative scaling.`,
+      `${ad.mediaType} format opens directly with a clear hook ("${firstSentence.slice(0, 90)}") paired with "${offerText}".`
+    ],
+    hook: firstSentence,
+    offer: offerText,
+    audience: `Cold broad & interest-stack buyers in ${countriesLabel} (tailored for ${targetMarket}) responding to ${productTitle}.`,
+    variations: [
+      {
+        title: "Pattern Interrupt UGC Opener",
+        hook: `Stop scrolling if you haven't upgraded to ${productTitle} yet.`,
+        headline: `${productTitle} — Built to Outperform`,
+        primaryText: `${firstSentence}. Tested across ${days}+ days by ${brandName}. Tap ${ad.ctaText || "Shop Now"} to claim today's offer (${offerText}).`,
+        visualIdea: "Handheld 0–3s problem close-up with bold burnt-terracotta caption banner, fast cut to product reveal at 3s.",
+        market: targetMarket
+      },
+      {
+        title: "Social Proof & Demonstration",
+        hook: `Why thousands switched to ${productTitle} this month.`,
+        headline: `Verified Results with ${productTitle}`,
+        primaryText: `${productTitle} delivers measurable day-one convenience without fluff. Backed by ${offerText}.`,
+        visualIdea: "Split-screen reaction clip + star rating overlay + unboxing detail shots in natural daylight.",
+        market: targetMarket
+      },
+      {
+        title: "Direct Offer & Bundle Anchor",
+        hook: `Wait before buying — check ${productTitle}'s current bundle value.`,
+        headline: `${productTitle}: Limited Bundle Available`,
+        primaryText: `${ad.primaryText ? ad.primaryText.slice(0, 140) : productTitle} — ${offerText}.`,
+        visualIdea: "Crisp studio top-down comparison vs generic alternative, ending on clean price-anchor end card.",
+        market: targetMarket
+      }
+    ],
+    testPlan: [
+      "Test 3 distinct 0–3s visual hooks on the same body clip to isolate thumbstop ratio.",
+      "Compare UGC demonstration vs crisp founder/studio angle at fixed daily CPA cap.",
+      "Verify above-the-fold headline and offer parity on the landing page."
+    ],
+    landingPageReview: ad.landingPage
+      ? {
+          summary: `${ad.landingPage.title || ad.landingPage.url} aligns with the creative promise and exposes ${ad.landingPage.ctas.length} CTA(s) and ${ad.landingPage.trustSignals.length} trust signal(s).`,
+          strengths: [
+            ...(ad.landingPage.offers.length ? [`Clear offers: ${ad.landingPage.offers.slice(0, 3).join(", ")}`] : []),
+            ...(ad.landingPage.trustSignals.length ? [`Trust signals: ${ad.landingPage.trustSignals.slice(0, 3).join(", ")}`] : []),
+            ...(ad.landingPage.ctas.length ? [`Visible CTAs: ${ad.landingPage.ctas.slice(0, 2).join(", ")}`] : [])
+          ].slice(0, 5),
+          weaknesses: ad.landingPage.trustSignals.length ? [] : ["Limited above-the-fold review or guarantee badges detected."],
+          fixes: [
+            "Mirror the exact 3-second ad hook in the hero H1 headline.",
+            "Pin sticky mobile add-to-cart bar with delivery ETA and guarantee."
+          ]
+        }
+      : {
+          summary: "Hedef sayfa incelenemedi",
+          strengths: [],
+          weaknesses: [],
+          fixes: []
+        },
+    model: "heuristic-signals-v1"
+  };
+}
+
 export async function analyzeWinningAd(ad: WinningAdInput): Promise<WinningAdAnalysis & { model: string }> {
+  if (!process.env.OPENAI_API_KEY?.trim()) {
+    return buildHeuristicWinnerAnalysis(ad);
+  }
   const { data, model } = await openAiJson<WinningAdAnalysis>(
     "Sen performans reklamcılığı uzmanısın. Sana Meta reklam kütüphanesinden bir reklam ve herkese açık sinyalleri (yayın süresi, aktiflik, varyasyon sayısı, platformlar) veriliyor. Uzun süre yayında kalan ve çok varyasyonu olan reklam para kazandırıyor demektir. Görevin: 1) reklamın neden tuttuğunu (ya da tutmadığını) metin, kanca (hook), teklif, CTA ve hedef kitle açısından açıklamak, 2) aynı kazanan kalıbı koruyarak sıfırdan değil, bu reklamın 3-5 varyasyonunu yazmak (farklı kanca, farklı kitle, gerekirse farklı pazar/kültüre uyarlanmış görsel fikri), 3) kısa bir A/B test planı vermek. Türkçe yaz. Verilmeyen veriyi uydurma; satış rakamı tahmin etme. Varyasyon metinleri doğrudan kullanılabilir reklam metni olsun. targetMarket verilmişse varyasyonları o pazara uyarla. landingPage verilmişse reklamın tıklayanı gönderdiği hedef sayfayı da incele: reklam vaadiyle sayfa uyumlu mu, fiyat/teklif net mi, CTA güçlü mü, güven sinyalleri (yorum, garanti, iade, kargo) var mı; landingPageReview alanında güçlü yönleri, zayıf yönleri ve kendi sayfamızda uygulanacak somut düzeltmeleri yaz. landingPage null ise landingPageReview.summary alanına 'Hedef sayfa incelenemedi' yaz ve listeleri boş bırak.",
     ad, "winning_ad_analysis", winningAdSchema, 3200

@@ -31,10 +31,12 @@ export async function POST(request: Request) {
   });
   if (existing) return NextResponse.json({ data: existing });
 
-  const limit = getFeatureLimit(planFromUser(user as any), "followed_brands");
-  const count = await prisma.trackedBrand.count({ where: { userId: user.id } });
-  if (limit !== null && count >= limit) {
-    return NextResponse.json({ error: "FOLLOWED_BRAND_LIMIT_EXCEEDED", upgradeRequired: true }, { status: 403 });
+  if (user.role !== "ADMIN") {
+    const limit = getFeatureLimit(planFromUser(user as any), "followed_brands");
+    const count = await prisma.trackedBrand.count({ where: { userId: user.id } });
+    if (limit !== null && count >= limit) {
+      return NextResponse.json({ error: "FOLLOWED_BRAND_LIMIT_EXCEEDED", upgradeRequired: true }, { status: 403 });
+    }
   }
 
   const data = await prisma.trackedBrand.create({ data: { userId: user.id, brandPageId: brand.id } });
