@@ -4,7 +4,11 @@ import { AdminNav } from "@/components/admin/admin-nav";
 import { Card } from "@/components/ui/card";
 import { useT } from "@/lib/i18n";
 
-export function AdminClient({ users, admins, activeSubscriptions, paid, totalCredits, recentPayments, recentAudits, money }: {
+function money(cents: number | null | undefined, currency = "EUR") {
+  return new Intl.NumberFormat("tr-TR", { style: "currency", currency }).format((cents || 0) / 100);
+}
+
+export function AdminClient({ users, admins, activeSubscriptions, paid, totalCredits, recentPayments, recentAudits }: {
   users: number;
   admins: number;
   activeSubscriptions: number;
@@ -12,7 +16,6 @@ export function AdminClient({ users, admins, activeSubscriptions, paid, totalCre
   totalCredits: { _sum: { creditBalance: number | null } };
   recentPayments: any[];
   recentAudits: any[];
-  money: (cents: number | null | undefined, currency?: string) => string;
 }) {
   const t = useT();
   return (

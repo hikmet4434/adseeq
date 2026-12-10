@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { useLang } from "@/lib/use-lang";
 
@@ -36,8 +36,12 @@ export function ConnectAiClient({
   const [copiedSnippet, setCopiedSnippet] = useState(false);
   const [testingMcp, setTestingMcp] = useState(false);
   const [mcpTestOutput, setMcpTestOutput] = useState<string | null>(null);
+  const [origin, setOrigin] = useState("https://adseeq.com");
 
-  const origin = typeof window !== "undefined" ? window.location.origin : "https://adseeq.com";
+  useEffect(() => {
+    setOrigin(window.location.origin);
+  }, []);
+
   const mcpUrl = `${origin}/api/mcp`;
 
   const snippets: Record<ClientId, { label: string; subtitle: string; code: string }> = {

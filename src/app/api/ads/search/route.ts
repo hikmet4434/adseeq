@@ -48,6 +48,10 @@ export async function GET(req: Request) {
       { brandPage: { name: { contains: q, mode: "insensitive" } } }
     ];
   }
+  const realAdsWhere: Prisma.AdWhereInput = { externalAdId: { not: { startsWith: "demo_" } } };
+  if (source && source !== "ALL") realAdsWhere.source = source as never;
+  const realAdsExist = (await prisma.ad.count({ where: realAdsWhere })) > 0;
+  if (realAdsExist) where.externalAdId = { not: { startsWith: "demo_" } };
 
   const orderBy: Prisma.AdOrderByWithRelationInput =
     sort === "rank_asc"

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { AdCreativeMedia } from "@/components/ad-creative-media";
 import { ApifyEmptySearch } from "@/components/ads/apify-empty-search";
@@ -79,6 +79,11 @@ export function AdsClient({
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [briefBusyId, setBriefBusyId] = useState<string | null>(null);
   const [selectedFolder, setSelectedFolder] = useState<string>("");
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setSavedMap(Object.fromEntries(initialAds.map((a) => [a.id, Boolean(a.isSaved)])));
+  }, [initialAds]);
 
   function switchPlatform(nextSource: string) {
     const sp = new URLSearchParams(window.location.search);
@@ -89,15 +94,24 @@ export function AdsClient({
 
   async function toggleSave(adId: string) {
     const currentlySaved = Boolean(savedMap[adId]);
+    setActionError(null);
     setSavedMap((prev) => ({ ...prev, [adId]: !currentlySaved }));
-    if (currentlySaved) {
-      await fetch(`/api/ads/${adId}/save`, { method: "DELETE" });
-    } else {
-      await fetch("/api/saved-ads", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ adId, folderId: selectedFolder || null })
-      });
+    try {
+      const res = currentlySaved
+        ? await fetch(`/api/ads/${adId}/save`, { method: "DELETE" })
+        : await fetch("/api/saved-ads", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ adId, folderId: selectedFolder || null }),
+          });
+      if (!res.ok) {
+        const payload = await res.json().catch(() => null);
+        setSavedMap((prev) => ({ ...prev, [adId]: currentlySaved }));
+        setActionError(payload?.error || (lang === "tr" ? "Reklam kaydedilemedi" : "Could not update saved ad"));
+      }
+    } catch {
+      setSavedMap((prev) => ({ ...prev, [adId]: currentlySaved }));
+      setActionError(lang === "tr" ? "Bağlantı hatası" : "Network error while saving ad");
     }
   }
 
@@ -148,6 +162,7 @@ export function AdsClient({
 
   async function createBriefFromAd(ad: any) {
     setBriefBusyId(ad.id);
+    setActionError(null);
     try {
       const res = await fetch("/api/briefs/generate", {
         method: "POST",
@@ -164,7 +179,12 @@ export function AdsClient({
       });
       if (res.ok) {
         router.push("/dashboard/briefs");
+      } else {
+        const payload = await res.json().catch(() => null);
+        setActionError(payload?.error || (lang === "tr" ? "Brief oluşturulamadı" : "Failed to generate brief"));
       }
+    } catch {
+      setActionError(lang === "tr" ? "Brief oluşturulurken bağlantı hatası" : "Network error generating brief");
     } finally {
       setBriefBusyId(null);
     }
@@ -172,8 +192,14 @@ export function AdsClient({
 
   const exportUrl = `/api/ads/export?${new URLSearchParams({
     ...(q ? { q } : {}),
+    ...(exclude ? { exclude } : {}),
     ...(source !== "ALL" ? { source } : {}),
     ...(country && country !== "ALL" ? { country } : {}),
+    ...(mediaType ? { mediaType } : {}),
+    ...(niche ? { niche } : {}),
+    ...(minDays ? { minDays: String(minDays) } : {}),
+    ...(minSpend ? { minSpend: String(minSpend) } : {}),
+    ...(language ? { language } : {}),
     ...(status !== "ALL" ? { status } : {})
   }).toString()}`;
 
@@ -209,6 +235,15 @@ export function AdsClient({
           )}
         </div>
       </div>
+
+      {actionError && (
+        <div className="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-bold text-rose-800">
+          <span>{actionError}</span>
+          <button type="button" onClick={() => setActionError(null)} className="rounded-lg px-2 py-1 text-rose-700 hover:bg-rose-100">
+            ✕
+          </button>
+        </div>
+      )}
 
       {/* Platform Tabs */}
       <div className="mb-4 flex flex-wrap gap-2">
@@ -363,7 +398,7 @@ export function AdsClient({
           <ApifyEmptySearch
             query={q}
             country={country || "ALL"}
-            mediaType={mediaType || "ALL"}
+            mediaType={(mediaType === "CAROUSEL" ? "ALL" : mediaType || "ALL") as any}
             matchMode={matchMode as any}
             status={status as any}
             planLimit={apifyPlanLimit}
@@ -512,7 +547,7 @@ export function AdsClient({
 
             <div className="mt-4 grid gap-5 md:grid-cols-[260px_1fr]">
               <div>
-                <AdCreativeMedia creative={modalAd.creatives[0]} adLibraryUrl={modalAd.productUrl} className="h-60 w-full rounded-2xl object-cover" />
+                <AdCreativeMedia creative={modalAd.creatives[0]} adLibraryUrl={modalAd.productUrl} autoLoad className="h-60 w-full rounded-2xl object-cover" />
                 <div className="mt-3 flex flex-col gap-2 text-xs font-bold">
                   <button type="button" onClick={() => copyAdText(modalAd)} className="rounded-xl bg-slate-100 px-3 py-2 text-slate-800">
                     {copiedId === modalAd.id ? t("ads.copied") : t("ads.copyText")}

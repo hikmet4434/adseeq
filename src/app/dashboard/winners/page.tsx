@@ -26,8 +26,8 @@ export default async function WinnersPage({ searchParams }: { searchParams: Prom
     ]) }));
   }
   if (country !== "ALL") where.countries = { has: country };
-  const realMetaAdsExist = await prisma.ad.count({ where: { source: "META", externalAdId: { not: { startsWith: "demo_ad_" } } } }) > 0;
-  if (realMetaAdsExist) where.externalAdId = { not: { startsWith: "demo_ad_" } };
+  const realAdsExist = (await prisma.ad.count({ where: { externalAdId: { not: { startsWith: "demo_" } } } })) > 0;
+  if (realAdsExist) where.externalAdId = { not: { startsWith: "demo_" } };
 
   const ads = await prisma.ad.findMany({
     where,

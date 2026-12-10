@@ -74,8 +74,10 @@ export default async function AdsPage({ searchParams }: { searchParams: Promise<
   if (minSpend > 0) where.estimatedSpendMin = { gte: minSpend };
   if (language) where.language = { contains: language, mode: "insensitive" };
 
-  const realMetaAdsExist = (await prisma.ad.count({ where: { source: "META", externalAdId: { not: { startsWith: "demo_ad_" } } } })) > 0;
-  if (realMetaAdsExist && source === "META") where.externalAdId = { not: { startsWith: "demo_ad_" } };
+  const realAdsWhere: Prisma.AdWhereInput = { externalAdId: { not: { startsWith: "demo_" } } };
+  if (source !== "ALL") realAdsWhere.source = source as never;
+  const realAdsExist = (await prisma.ad.count({ where: realAdsWhere })) > 0;
+  if (realAdsExist) where.externalAdId = { not: { startsWith: "demo_" } };
 
   const [ads, presets, folders] = await Promise.all([
     prisma.ad.findMany({

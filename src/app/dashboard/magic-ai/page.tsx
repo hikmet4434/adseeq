@@ -16,6 +16,8 @@ export default async function MagicAiPage({
   const initialQuery = resolved.q?.trim() || "";
   const initialUrl = resolved.url?.trim() || "";
 
+  const realAdsExist = (await prisma.ad.count({ where: { externalAdId: { not: { startsWith: "demo_" } } } })) > 0;
+
   const [analyses, sampleAds] = await Promise.all([
     prisma.aiAnalysis.findMany({
       where: { userId: user.id },
@@ -23,6 +25,7 @@ export default async function MagicAiPage({
       take: 10,
     }),
     prisma.ad.findMany({
+      where: realAdsExist ? { externalAdId: { not: { startsWith: "demo_" } } } : undefined,
       take: 30,
       orderBy: [{ daysRunning: "desc" }, { updatedAt: "desc" }],
       include: { brandPage: { select: { name: true, logoUrl: true } }, creatives: { take: 1 } },
@@ -50,6 +53,7 @@ export default async function MagicAiPage({
           mediaType: ad.mediaType,
           countries: ad.countries,
           landingUrl: ad.landingUrl,
+          productUrl: ad.productUrl,
           brandPage: ad.brandPage,
           creatives: ad.creatives.map((c) => ({
             id: c.id,

@@ -29,9 +29,22 @@ export function isExpiredSignedUrl(value: string, now = Date.now()) {
   }
 }
 
+export function looksLikeImageUrl(value: string) {
+  try {
+    const parsed = new URL(value, "https://adseeq.com");
+    const host = parsed.hostname.toLowerCase();
+    if (host === "placehold.co" || host === "via.placeholder.com") return true;
+    const lowerPath = parsed.pathname.toLowerCase();
+    if (/\.(mp4|webm|mov|m4v|m3u8)$/i.test(lowerPath)) return false;
+    return /\.(jpe?g|png|webp|gif|svg|avif)$/i.test(lowerPath);
+  } catch {
+    return false;
+  }
+}
+
 export function isSafeMediaHostname(hostname: string) {
   const normalized = hostname.toLowerCase().replace(/^\[|\]$/g, "");
-  if (!normalized || normalized === "localhost" || normalized.endsWith(".localhost") || normalized.endsWith(".local") || normalized.endsWith(".internal")) return false;
+  if (!normalized || normalized === "localhost" || normalized.endsWith(".localhost" ) || normalized.endsWith(".local") || normalized.endsWith(".internal")) return false;
   const version = isIP(normalized);
   if (version === 4) return !isPrivateIpv4(normalized);
   if (version === 6) return !isPrivateIpv6(normalized);
@@ -47,16 +60,35 @@ export async function assertPublicTarget(url: URL, allowHttp = false) {
   }
 }
 
-export async function fetchMedia(urlValue: string, range: string | null) {
+function hostReferer(hostname: string) {
+  const host = hostname.toLowerCase();
+  if (host.endsWith("fbcdn.net") || host.endsWith("facebook.com") || host.endsWith("cdninstagram.com")) {
+    return "https://www.facebook.com/";
+  }
+  if (host.endsWith("tiktok.com") || host.endsWith("tiktokcdn.com") || host.endsWith("musical.ly")) {
+    return "https://www.tiktok.com/";
+  }
+  return null;
+}
+
+export async function fetchMedia(
+  urlValue: string,
+  range: string | null,
+  mode: "video" | "image" = "video",
+  method: "GET" | "HEAD" = "GET"
+) {
   let url = new URL(urlValue);
   for (let redirect = 0; redirect < 4; redirect += 1) {
     await assertPublicTarget(url);
+    const ref = hostReferer(url.hostname);
     const response = await fetch(url, {
+      method,
       headers: {
         ...(range ? { range } : {}),
-        accept: "video/*,*/*;q=0.8",
-        referer: "https://www.facebook.com/",
-        "user-agent": "Mozilla/5.0 (compatible; AdSeeQMedia/1.0)"
+        accept: mode === "image" ? "image/*,*/*;q=0.8" : "video/*,*/*;q=0.8",
+        ...(ref ? { referer: ref } : {}),
+        "user-agent":
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
       },
       redirect: "manual",
       cache: "no-store",

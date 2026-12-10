@@ -23,6 +23,10 @@ import {
 import { briefToMarkdown, generateCreativeBrief } from "../src/lib/creative-brief";
 import { extractBearerOrHeaderKey, generateRawApiKey } from "../src/lib/api-key-auth";
 import { handleMcpPublicMethod, MCP_TOOLS } from "../src/lib/mcp-server";
+import { MediaType } from "@prisma/client";
+import { looksLikeImageUrl } from "../src/lib/media-proxy";
+import { normalizeApifyAd } from "../src/lib/apify";
+import { analyzeWinningAd } from "../src/lib/openai-analysis";
 
 test("storefront-xray detects Shopify, theme, apps, pixels, and pricing ladder", () => {
   const html = `
@@ -271,4 +275,76 @@ test("mcp-server exposes initialize and all 12 tools cleanly", async () => {
   assert.ok(listReply);
   assert.equal(MCP_TOOLS.length, 12);
   assert.equal((listReply as any).result.tools.length, 12);
+});
+
+test("looksLikeImageUrl distinguishes static image placeholders from video streams", () => {
+  assert.equal(looksLikeImageUrl("https://placehold.co/600x400/png"), true);
+  assert.equal(looksLikeImageUrl("https://cdn.example.com/thumb.jpg?width=600"), true);
+  assert.equal(looksLikeImageUrl("/images/landing/stream-1.png"), true);
+  assert.equal(looksLikeImageUrl("https://video.xx.fbcdn.net/v/t42.1790-2/sample.mp4?oe=69f1a000"), false);
+  assert.equal(looksLikeImageUrl("https://video.xx.fbcdn.net/v/t42.1790-2/12345_n?_nc_cat=1"), false);
+});
+
+test("normalizeApifyAd extracts watermarked_video_hd_url and prevents image thumbnails from becoming VIDEO creatives", () => {
+  const withWatermarkedVideo = normalizeApifyAd({
+    ad_archive_id: "wm_vid_1",
+    page_name: "GlowCo",
+    ad_format: "video",
+    watermarked_video_hd_url: "https://video.xx.fbcdn.net/v/t42.1790-2/glow.mp4",
+    thumbnail_url: "https://scontent.xx.fbcdn.net/v/t39.35426-6/poster.jpg",
+  });
+  assert.ok(withWatermarkedVideo);
+  assert.equal(withWatermarkedVideo.creativeType, MediaType.VIDEO);
+  assert.equal(withWatermarkedVideo.creativeUrl, "https://video.xx.fbcdn.net/v/t42.1790-2/glow.mp4");
+  assert.equal(withWatermarkedVideo.thumbnailUrl, "https://scontent.xx.fbcdn.net/v/t39.35426-6/poster.jpg");
+
+  const imageFallbackUnderVideoFormat = normalizeApifyAd({
+    ad_archive_id: "img_only_1",
+    page_name: "GlowCo",
+    ad_format: "video",
+    thumbnail_url: "https://scontent.xx.fbcdn.net/v/t39.35426-6/only_poster.jpg",
+  });
+  assert.ok(imageFallbackUnderVideoFormat);
+  assert.equal(imageFallbackUnderVideoFormat.creativeType, MediaType.IMAGE);
+  assert.equal(imageFallbackUnderVideoFormat.creativeUrl, "https://scontent.xx.fbcdn.net/v/t39.35426-6/only_poster.jpg");
+});
+
+test("analyzeWinningAd falls back to deterministic signal analysis when OPENAI_API_KEY is unset", async () => {
+  const prevOpenAi = process.env.OPENAI_API_KEY;
+  delete process.env.OPENAI_API_KEY;
+  try {
+    const res = await analyzeWinningAd({
+      brand: "Glowly Demo",
+      headline: "LED Face Sculptor",
+      primaryText: "Spa-level glow at home. See why creators are switching.",
+      description: "Dermatologist tested",
+      ctaText: "SHOP_NOW",
+      landingUrl: "https://glowly-demo.com/products/led-face-sculptor",
+      mediaType: "VIDEO",
+      daysRunning: 42,
+      status: "ACTIVE",
+      variantCount: 4,
+      platforms: ["META"],
+      countries: ["GB", "US", "AU"],
+      winnerScore: 84,
+      targetMarket: "US",
+      landingPage: {
+        url: "https://glowly-demo.com/products/led-face-sculptor",
+        title: "LED Face Sculptor",
+        description: "Lift and sculpt",
+        headings: ["Visible Lift in 5 Minutes"],
+        ctas: ["Claim 40% Off"],
+        prices: ["$69.99"],
+        offers: ["40% Off Bundle"],
+        trustSignals: ["60-Day Guarantee"],
+        excerpt: "Clinical home sculpting",
+      },
+    });
+    assert.equal(res.model, "heuristic-signals-v1");
+    assert.ok(res.whyItWins.length >= 2);
+    assert.ok(res.variations.length >= 3);
+    assert.ok(res.landingPageReview.summary.includes("LED Face Sculptor"));
+  } finally {
+    if (prevOpenAi !== undefined) process.env.OPENAI_API_KEY = prevOpenAi;
+  }
 });

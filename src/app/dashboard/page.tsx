@@ -8,6 +8,8 @@ export default async function DashboardHomePage() {
   const user = await requireUser();
   const plan = planFromUser(user as never);
 
+  const realAdsExist = (await prisma.ad.count({ where: { externalAdId: { not: { startsWith: "demo_" } } } })) > 0;
+
   const [
     adsCount,
     storesCount,
@@ -19,13 +21,14 @@ export default async function DashboardHomePage() {
     fastStores,
     recentAlerts
   ] = await Promise.all([
-    prisma.ad.count(),
+    prisma.ad.count(realAdsExist ? { where: { externalAdId: { not: { startsWith: "demo_" } } } } : undefined),
     prisma.store.count(),
     prisma.lander.count(),
     prisma.creativeBrief.count({ where: { userId: user.id } }),
     prisma.trackedBrand.count({ where: { userId: user.id } }),
     prisma.savedAd.count({ where: { userId: user.id } }),
     prisma.ad.findMany({
+      where: realAdsExist ? { externalAdId: { not: { startsWith: "demo_" } } } : undefined,
       include: { brandPage: { select: { name: true } }, creatives: { take: 1 } },
       orderBy: [{ daysRunning: "desc" }, { updatedAt: "desc" }],
       take: 24
@@ -49,6 +52,7 @@ export default async function DashboardHomePage() {
     source: ad.source,
     mediaType: ad.mediaType,
     brandName: ad.brandPage?.name || null,
+    productUrl: ad.productUrl || ad.landingUrl || null,
     score: winner.score,
     creative: ad.creatives[0] || null
   }));

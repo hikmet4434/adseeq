@@ -40,6 +40,9 @@ type PaymentRow = {
 
 const METRIC_LABELS: Record<string, { en: string; tr: string }> = {
   ad_searches_daily: { en: "Daily Ad Searches", tr: "Günlük Reklam Araması" },
+  ads_search_daily: { en: "Daily Ad Library Searches", tr: "Günlük Reklam Kütüphanesi Araması" },
+  tiktok_search_daily: { en: "Daily TikTok Shop Searches", tr: "Günlük TikTok Shop Araması" },
+  trends_search_daily: { en: "Daily Trends Searches", tr: "Günlük Trend Araması" },
   api_credits_monthly: { en: "Monthly AI & API Credits", tr: "Aylık AI & API Kredisi" },
   followed_brands: { en: "Followed Brands", tr: "Takip Edilen Markalar" },
   tracked_stores: { en: "Tracked Stores", tr: "Takip Edilen Mağazalar" },

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { useLang } from "@/lib/use-lang";
 import type { StorefrontXrayReport } from "@/lib/storefront-xray";
@@ -24,6 +24,7 @@ export function XrayClient({
   const [report, setReport] = useState<StorefrontXrayReport | null>(null);
   const [meta, setMeta] = useState<{ savedStoreId: string | null; savedLanderId: string | null; trackerWarning: string | null } | null>(null);
   const [briefBusy, setBriefBusy] = useState(false);
+  const autoScannedRef = useRef(false);
 
   async function runScan(targetUrl?: string) {
     const clean = (targetUrl ?? url).trim();
@@ -50,18 +51,26 @@ export function XrayClient({
         );
         return;
       }
-      if (json.data) {
-        setReport(json.data.report);
+      const reportData = (json.data?.report ?? json.data) as StorefrontXrayReport | undefined;
+      if (reportData?.domain) {
+        setReport(reportData);
         setMeta({
-          savedStoreId: json.data.savedStoreId ?? null,
-          savedLanderId: json.data.savedLanderId ?? null,
-          trackerWarning: json.data.trackerWarning ?? null,
+          savedStoreId: json.savedStoreId ?? json.data?.savedStoreId ?? null,
+          savedLanderId: json.savedLanderId ?? json.data?.savedLanderId ?? null,
+          trackerWarning: json.trackerWarning ?? json.data?.trackerWarning ?? null,
         });
       }
     } finally {
       setLoading(false);
     }
   }
+
+  useEffect(() => {
+    if (!initialUrl || autoScannedRef.current) return;
+    autoScannedRef.current = true;
+    void runScan(initialUrl);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialUrl]);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();

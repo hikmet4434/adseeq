@@ -5,10 +5,6 @@ import { AdminClient } from "./admin-client";
 import { requireAdmin } from "@/lib/auth/current-user";
 import { prisma } from "@/lib/db";
 
-function money(cents: number | null | undefined, currency = "EUR") {
-  return new Intl.NumberFormat("tr-TR", { style: "currency", currency }).format((cents || 0) / 100);
-}
-
 export default async function AdminOverviewPage() {
   await requireAdmin();
   const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
@@ -22,5 +18,5 @@ export default async function AdminOverviewPage() {
     prisma.adminAuditLog.findMany({ orderBy: { createdAt: "desc" }, take: 8 })
   ]);
 
-  return <AdminClient users={users} admins={admins} activeSubscriptions={activeSubscriptions} paid={paid} totalCredits={totalCredits} recentPayments={recentPayments} recentAudits={recentAudits} money={money} />;
+  return <AdminClient users={users} admins={admins} activeSubscriptions={activeSubscriptions} paid={paid} totalCredits={totalCredits} recentPayments={recentPayments} recentAudits={recentAudits} />;
 }

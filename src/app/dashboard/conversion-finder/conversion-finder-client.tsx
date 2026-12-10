@@ -99,7 +99,7 @@ export function ConversionFinderClient({
         <h2 className="text-base font-black">
           {lang === "en" ? "Scan Fresh Live Ads Into Index" : "Endekse Canlı Yeni Reklam Tara"}
         </h2>
-        <ConversionScanPanel />
+        <ConversionScanPanel initialCountry={country} />
       </Card>
 
       {/* Disclaimer */}

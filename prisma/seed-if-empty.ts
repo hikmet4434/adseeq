@@ -1,7 +1,115 @@
-import { PrismaClient } from "@prisma/client";
+import { MediaType, PrismaClient } from "@prisma/client";
 import { spawn } from "node:child_process";
+import { looksLikeImageUrl } from "../src/lib/media-proxy";
 
 const prisma = new PrismaClient();
+
+const STUDIO_THUMBS = [
+  "/images/landing/stream-smart-collar.png",
+  "/images/landing/stream-led-sculptor.png",
+  "/images/landing/stream-matcha-blend.png",
+  "/images/landing/stream-aroma-diffuser.png"
+];
+
+async function repairLegacyMedia() {
+  const placeholderDemoCreatives = await prisma.adCreative.findMany({
+    where: {
+      ad: { externalAdId: { startsWith: "demo_" } },
+      OR: [{ url: { contains: "placehold.co" } }, { thumbnailUrl: { contains: "placehold.co" } }]
+    },
+    select: { id: true, type: true, url: true, thumbnailUrl: true }
+  });
+
+  for (let i = 0; i < placeholderDemoCreatives.length; i += 1) {
+    const row = placeholderDemoCreatives[i]!;
+    const thumb = STUDIO_THUMBS[i % STUDIO_THUMBS.length]!;
+    await prisma.adCreative.update({
+      where: { id: row.id },
+      data: row.type === MediaType.VIDEO
+        ? { url: "/media/demo-ad.mp4", thumbnailUrl: thumb }
+        : { url: thumb, thumbnailUrl: thumb }
+    });
+  }
+
+  const videoCreatives = await prisma.adCreative.findMany({
+    where: { type: MediaType.VIDEO },
+    select: { id: true, url: true }
+  });
+  const mislabeledIds = videoCreatives.filter((row) => looksLikeImageUrl(row.url)).map((row) => row.id);
+  if (mislabeledIds.length > 0) {
+    await prisma.adCreative.updateMany({
+      where: { id: { in: mislabeledIds } },
+      data: { type: MediaType.IMAGE }
+    });
+  }
+
+  let catalogRepaired = 0;
+  const legacyStores = await prisma.store.findMany({
+    where: { logoUrl: { contains: "placehold.co" } },
+    select: { id: true }
+  });
+  for (let i = 0; i < legacyStores.length; i += 1) {
+    await prisma.store.update({
+      where: { id: legacyStores[i]!.id },
+      data: { logoUrl: STUDIO_THUMBS[i % STUDIO_THUMBS.length]! }
+    });
+    catalogRepaired += 1;
+  }
+
+  const legacyBrands = await prisma.brandPage.findMany({
+    where: { logoUrl: { contains: "placehold.co" } },
+    select: { id: true }
+  });
+  for (let i = 0; i < legacyBrands.length; i += 1) {
+    await prisma.brandPage.update({
+      where: { id: legacyBrands[i]!.id },
+      data: { logoUrl: STUDIO_THUMBS[i % STUDIO_THUMBS.length]! }
+    });
+    catalogRepaired += 1;
+  }
+
+  const legacyStoreProducts = await prisma.storeProduct.findMany({
+    where: { imageUrl: { contains: "placehold.co" } },
+    select: { id: true }
+  });
+  for (let i = 0; i < legacyStoreProducts.length; i += 1) {
+    await prisma.storeProduct.update({
+      where: { id: legacyStoreProducts[i]!.id },
+      data: { imageUrl: STUDIO_THUMBS[i % STUDIO_THUMBS.length]! }
+    });
+    catalogRepaired += 1;
+  }
+
+  const legacyLanders = await prisma.lander.findMany({
+    where: { screenshotUrl: { contains: "placehold.co" } },
+    select: { id: true }
+  });
+  for (let i = 0; i < legacyLanders.length; i += 1) {
+    await prisma.lander.update({
+      where: { id: legacyLanders[i]!.id },
+      data: { screenshotUrl: STUDIO_THUMBS[i % STUDIO_THUMBS.length]! }
+    });
+    catalogRepaired += 1;
+  }
+
+  const legacyTikTok = await prisma.tikTokProduct.findMany({
+    where: { imageUrl: { contains: "placehold.co" } },
+    select: { id: true }
+  });
+  for (let i = 0; i < legacyTikTok.length; i += 1) {
+    await prisma.tikTokProduct.update({
+      where: { id: legacyTikTok[i]!.id },
+      data: { imageUrl: STUDIO_THUMBS[i % STUDIO_THUMBS.length]! }
+    });
+    catalogRepaired += 1;
+  }
+
+  if (placeholderDemoCreatives.length > 0 || mislabeledIds.length > 0 || catalogRepaired > 0) {
+    console.log(
+      `🔧 Repaired legacy media: ${placeholderDemoCreatives.length} demo creative(s), ${mislabeledIds.length} mislabeled VIDEO row(s), ${catalogRepaired} catalog asset(s).`
+    );
+  }
+}
 
 async function runSeed() {
   await new Promise<void>((resolve, reject) => {
@@ -31,6 +139,7 @@ async function main() {
   ]);
 
   if (plans > 0 && users > 0 && ads > 0) {
+    await repairLegacyMedia();
     console.log("✅ Database already seeded. Skipping demo seed.");
     return;
   }

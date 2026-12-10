@@ -24,6 +24,7 @@ type SaturationPayload = {
     mediaType: string;
     countries: string[];
     landingUrl: string | null;
+    productUrl?: string | null;
     brandPage: { name: string; logoUrl: string | null } | null;
     creatives: Array<{ id: string; type: string; url: string; thumbnailUrl: string | null }>;
   }>;
@@ -413,7 +414,7 @@ export function MagicAiClient({
                   {ad.creatives[0] && (
                     <AdCreativeMedia
                       creative={ad.creatives[0] as any}
-                      adLibraryUrl={ad.landingUrl}
+                      adLibraryUrl={ad.productUrl || ad.landingUrl}
                       className="h-44 w-full rounded-xl object-cover"
                     />
                   )}
