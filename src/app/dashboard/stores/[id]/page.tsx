@@ -103,6 +103,7 @@ export default async function StoreDetailPage({ params }: { params: Promise<{ id
         daysRunning: ad.daysRunning,
         landingUrl: ad.landingUrl,
         productUrl: ad.productUrl,
+        externalAdId: ad.externalAdId,
         brandName: bp.name,
         creative: ad.creatives[0]
           ? {

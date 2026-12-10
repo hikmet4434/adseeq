@@ -4,6 +4,7 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { adSearchDatabaseTerms, normalizeAdSearchText } from "@/lib/ad-search";
+import { resolveMetaAdLibraryUrl } from "@/lib/apify";
 import { rankWinners, scoreWinner, type WinnerTier } from "@/lib/winner-score";
 import { tiktokOpportunityScore } from "@/lib/tiktok-score";
 import { embedOne } from "@/lib/semantic/embeddings";
@@ -162,7 +163,7 @@ export async function hydrate(candidates: Array<{ entityType: EntityType; entity
       imageUrl: adImageUrl({ creatives: creative ? [creative] : [] }),
       creative: creative ? { id: creative.id, type: creative.type, url: creative.url, thumbnailUrl: creative.thumbnailUrl } : null,
       externalUrl: ad.landingUrl,
-      adLibraryUrl: ad.productUrl,
+      adLibraryUrl: resolveMetaAdLibraryUrl(ad),
       detailHref: null,
       countries: ad.countries,
       performance: winner.score,

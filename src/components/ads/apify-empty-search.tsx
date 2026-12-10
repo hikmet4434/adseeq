@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useT } from "@/lib/i18n";
+import { useLang } from "@/lib/use-lang";
 
 const RESULT_LIMIT = 10;
 const RESULT_OPTIONS = [10, 25, 50, 100];
@@ -10,6 +11,7 @@ const RESULT_OPTIONS = [10, 25, 50, 100];
 export function ApifyEmptySearch({ query, country, mediaType, matchMode, status, planLimit, existingCount = 0 }: { query: string; country: string; mediaType: string; matchMode: "ALL_WORDS" | "EXACT_PHRASE"; status: "ACTIVE" | "INACTIVE" | "ALL"; planLimit: number; existingCount?: number }) {
   const router = useRouter();
   const t = useT();
+  const [lang] = useLang();
   const [maxResults, setMaxResults] = useState(RESULT_LIMIT);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -23,9 +25,58 @@ export function ApifyEmptySearch({ query, country, mediaType, matchMode, status,
     return () => window.clearInterval(interval);
   }, [busy]);
 
+  function formatProviderIssue(code: string, isEn: boolean, maxAllowed?: number) {
+    if (code === "UPGRADE_REQUIRED") {
+      return isEn ? "Live Meta scanning requires a paid plan (UPGRADE_REQUIRED)." : "Canlı Meta taraması ücretli plan gerektirir (UPGRADE_REQUIRED).";
+    }
+    if (code === "PLAN_LIMIT_EXCEEDED") {
+      return isEn
+        ? `Plan scan result limit exceeded${maxAllowed ? ` (max ${maxAllowed})` : ""}.`
+        : `Plan sonuç sınırı aşıldı${maxAllowed ? ` (en fazla ${maxAllowed})` : ""}.`;
+    }
+    if (code === "DAILY_QUOTA_EXCEEDED") {
+      return isEn ? "Daily live search quota exhausted (DAILY_QUOTA_EXCEEDED)." : "Günlük canlı arama kotanız doldu (DAILY_QUOTA_EXCEEDED).";
+    }
+    if (code === "API_CREDITS_EXCEEDED") {
+      return isEn ? "Monthly API credits exhausted (API_CREDITS_EXCEEDED)." : "Aylık API krediniz doldu (API_CREDITS_EXCEEDED).";
+    }
+    if (code === "APIFY_USAGE_LIMIT") {
+      return isEn
+        ? "Apify monthly credit limit exceeded — text ads may still be fetched without videos (APIFY_USAGE_LIMIT)."
+        : "Apify aylık kredi limiti dolmuş (APIFY_USAGE_LIMIT). Apify kredisi eklenene kadar videolar çekilemez.";
+    }
+    if (code === "APIFY_INVALID_TOKEN" || code === "APIFY_FORBIDDEN") {
+      return isEn
+        ? `Apify API token invalid or unauthorized (${code}).`
+        : `Apify API anahtarı geçersiz veya yetkisiz (${code}).`;
+    }
+    if (code === "APIFY_ACTOR_NOT_FOUND" || code === "APIFY_ACTOR_INVALID") {
+      return isEn
+        ? `Apify scraper actor unavailable (${code}).`
+        : `Apify tarama aktörü bulunamadı (${code}).`;
+    }
+    if (code === "APIFY_NOT_CONFIGURED" || code === "META_NOT_CONFIGURED") {
+      return isEn
+        ? `Live scan provider API key missing (${code}).`
+        : `Canlı tarama sağlayıcı API anahtarı eksik (${code}).`;
+    }
+    if (code === "APIFY_TIMEOUT" || code === "META_TIMEOUT") {
+      return isEn
+        ? `Live scan timed out; please retry with fewer results (${code}).`
+        : `Canlı tarama zaman aşımına uğradı; daha az sonuçla tekrar deneyin (${code}).`;
+    }
+    if (code.startsWith("META_API_")) {
+      return isEn
+        ? `Meta Ad Library token/API error (${code}).`
+        : `Meta Reklam Kütüphanesi API/token hatası (${code}).`;
+    }
+    return isEn ? `Live ad scan failed (${code}).` : `${t("apifyEmpty.scanFailed")} (${code})`;
+  }
+
   async function importFromApify() {
     setBusy(true);
     setMessage("");
+    const isEn = lang === "en";
     try {
       const response = await fetch("/api/ads/import-apify", {
         method: "POST",
@@ -40,17 +91,29 @@ export function ApifyEmptySearch({ query, country, mediaType, matchMode, status,
         })
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(t("apifyEmpty.scanFailed"));
+      if (!response.ok) {
+        const codes = [data.apifyError, data.metaError].filter((v): v is string => typeof v === "string" && v.length > 0);
+        const primaryCode = String(data.error || codes[0] || `HTTP_${response.status}`);
+        const detail = formatProviderIssue(primaryCode, isEn, data.maxResults);
+        const extra = codes.filter((c) => c !== primaryCode);
+        throw new Error(extra.length ? `${detail} [${extra.join(", ")}]` : detail);
+      }
 
       setError(false);
       const prepared = data.mediaEnriched ?? data.imported ?? 0;
-      setMessage(prepared > 0
+      const baseMsg = prepared > 0
         ? t("apifyEmpty.successPrepared", { received: data.received, relevant: data.relevant, prepared })
-        : t("apifyEmpty.successNoCreative", { received: data.received, relevant: data.relevant }));
+        : t("apifyEmpty.successNoCreative", { received: data.received, relevant: data.relevant });
+      const warningCode = data.mediaWarning || data.metaWarning;
+      setMessage(
+        warningCode
+          ? `${baseMsg} ⚠️ ${formatProviderIssue(String(warningCode), isEn)}`
+          : baseMsg
+      );
       router.refresh();
     } catch (caught) {
       setError(true);
-      setMessage(caught instanceof Error && caught.message !== t("apifyEmpty.scanFailed") ? caught.message : t("apifyEmpty.scanFailed"));
+      setMessage(caught instanceof Error && caught.message ? caught.message : t("apifyEmpty.scanFailed"));
     } finally {
       setBusy(false);
     }
@@ -86,7 +149,19 @@ export function ApifyEmptySearch({ query, country, mediaType, matchMode, status,
       </div>
       <p className="mt-2 text-xs text-slate-500">{t("apifyEmpty.liveMeta")} · {country === "ALL" ? t("apifyEmpty.allWorld") : country} · {mediaType === "ALL" ? t("apifyEmpty.allMedia") : mediaType} · {matchMode === "EXACT_PHRASE" ? t("apifyEmpty.exactPhrase") : t("apifyEmpty.allWords")} · {t("apifyEmpty.planLimit")}: {planLimit || t("apifyEmpty.noAccess")} </p>
       {busy && <p className="mt-2 text-xs font-semibold text-violet-700">{t("apifyEmpty.busyNote")}</p>}
-      {message && <p className={`mt-3 text-sm font-semibold ${error ? "text-rose-600" : "text-emerald-700"}`}>{message}</p>}
+      {message && (
+        <p
+          className={`mt-3 text-sm font-semibold ${
+            error
+              ? "text-rose-600"
+              : message.includes("⚠️")
+              ? "text-amber-700"
+              : "text-emerald-700"
+          }`}
+        >
+          {message}
+        </p>
+      )}
     </div>
   );
 }

@@ -54,6 +54,8 @@ export default async function MagicAiPage({
           countries: ad.countries,
           landingUrl: ad.landingUrl,
           productUrl: ad.productUrl,
+          externalAdId: ad.externalAdId,
+          source: ad.source,
           brandPage: ad.brandPage,
           creatives: ad.creatives.map((c) => ({
             id: c.id,

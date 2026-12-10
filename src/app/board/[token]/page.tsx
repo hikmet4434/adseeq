@@ -70,6 +70,8 @@ export default async function PublicSwipeBoardPage({
                 <AdCreativeMedia
                   creative={item.ad.creatives[0]}
                   adLibraryUrl={item.ad.productUrl}
+                  externalAdId={item.ad.externalAdId}
+                  source={item.ad.source}
                   boardToken={token}
                   className="h-48 w-full rounded-2xl object-cover"
                 />

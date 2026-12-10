@@ -36,6 +36,7 @@ type SavedAdItem = {
     estimatedSpendMax: number | null;
     landingUrl: string | null;
     productUrl: string | null;
+    externalAdId: string | null;
     countries: string[];
     brandPage: {
       id: string;
@@ -518,6 +519,8 @@ export function SavedAdsClient({
                         <AdCreativeMedia
                           creative={item.ad.creative}
                           adLibraryUrl={item.ad.productUrl}
+                          externalAdId={item.ad.externalAdId}
+                          source={item.ad.source}
                           className="h-48 w-full rounded-2xl object-cover"
                         />
                       )}

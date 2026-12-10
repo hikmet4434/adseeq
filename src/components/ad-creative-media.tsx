@@ -30,12 +30,16 @@ export function AdCreativeMedia({
   creative: initialCreative,
   className,
   adLibraryUrl,
+  externalAdId,
+  source,
   boardToken,
   autoLoad = false
 }: {
   creative?: Creative | null;
   className?: string;
   adLibraryUrl?: string | null;
+  externalAdId?: string | null;
+  source?: string | null;
   boardToken?: string | null;
   autoLoad?: boolean;
 }) {
@@ -72,6 +76,11 @@ export function AdCreativeMedia({
   const isVideoType = String(creative.type) === "VIDEO";
   const imageOnlyUrl = isVideoType && isLikelyImageUrl(creative.url);
   const boardQuery = boardToken ? `&board=${encodeURIComponent(boardToken)}` : "";
+  const effectiveAdLibraryUrl =
+    adLibraryUrl ||
+    (externalAdId && !externalAdId.startsWith("demo_") && (!source || source === "META")
+      ? `https://www.facebook.com/ads/library/?id=${encodeURIComponent(externalAdId)}`
+      : null);
 
   const rawPoster = creative.thumbnailUrl || (imageOnlyUrl ? creative.url : null);
   const posterSrc = rawPoster
@@ -97,12 +106,44 @@ export function AdCreativeMedia({
           setRefreshError(lang === "en" ? "Media refresh requires a paid plan." : "Medya yenileme ücretli plan gerektirir.");
         } else if (code === "API_CREDITS_EXCEEDED") {
           setRefreshError(lang === "en" ? "Monthly API credits exhausted." : "Aylık API krediniz doldu.");
+        } else if (code === "APIFY_USAGE_LIMIT") {
+          setRefreshError(
+            lang === "en"
+              ? "Live media provider credit limit reached (APIFY_USAGE_LIMIT)."
+              : "Canlı medya sağlayıcısının aylık kredisi dolmuş (APIFY_USAGE_LIMIT)."
+          );
+        } else if (code === "APIFY_INVALID_TOKEN" || code === "APIFY_FORBIDDEN") {
+          setRefreshError(
+            lang === "en"
+              ? `Live media provider API key rejected (${code}).`
+              : `Canlı medya sağlayıcı API anahtarı geçersiz veya yetkisiz (${code}).`
+          );
+        } else if (code === "APIFY_ACTOR_NOT_FOUND" || code === "APIFY_ACTOR_INVALID") {
+          setRefreshError(
+            lang === "en"
+              ? `Media scraper actor unavailable (${code}).`
+              : `Medya tarama aktörü bulunamadı (${code}).`
+          );
         } else if (code === "APIFY_NOT_CONFIGURED") {
-          setRefreshError(lang === "en" ? "Live refresh provider not configured." : "Canlı medya yenileme servisi ayarlı değil.");
-        } else if (code === "MEDIA_NOT_REFRESHED") {
-          setRefreshError(lang === "en" ? "Ad creative was not returned fresh by Meta." : "Reklam medyası Meta'da güncel bulunamadı.");
+          setRefreshError(
+            lang === "en"
+              ? "Live refresh provider not configured (APIFY_NOT_CONFIGURED)."
+              : "Canlı medya yenileme servisi ayarlı değil (APIFY_NOT_CONFIGURED)."
+          );
+        } else if (code === "APIFY_TIMEOUT") {
+          setRefreshError(
+            lang === "en"
+              ? "Media refresh timed out; please retry or watch on Meta (APIFY_TIMEOUT)."
+              : "Medya yenileme zaman aşımına uğradı; tekrar deneyebilir veya Meta'da izleyebilirsiniz (APIFY_TIMEOUT)."
+          );
+        } else if (code === "MEDIA_NOT_REFRESHED" || code === "MEDIA_NOT_FOUND") {
+          setRefreshError(
+            lang === "en"
+              ? `Ad creative was not returned fresh by Meta (${code}).`
+              : `Reklam medyası Meta'da güncel bulunamadı (${code}).`
+          );
         } else {
-          setRefreshError(t("ads.videoRefreshFailed"));
+          setRefreshError(`${t("ads.videoRefreshFailed")} (${code})`);
         }
         return;
       }
@@ -146,9 +187,9 @@ export function AdCreativeMedia({
           <span className="absolute left-2.5 top-2.5 rounded-md bg-slate-950/80 px-2 py-0.5 text-[10px] font-black tracking-wider text-white">
             VIDEO PREVIEW
           </span>
-          {adLibraryUrl && (
+          {effectiveAdLibraryUrl && (
             <a
-              href={adLibraryUrl}
+              href={effectiveAdLibraryUrl}
               target="_blank"
               rel="noreferrer noopener"
               className="absolute bottom-2.5 right-2.5 rounded-lg bg-slate-950/80 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-slate-900"
@@ -264,8 +305,8 @@ export function AdCreativeMedia({
           >
             {refreshing ? t("ads.videoRefreshing") : isVideoType ? t("ads.videoRefreshButton") : t("ads.imageRefreshButton")}
           </button>
-          {adLibraryUrl && (
-            <a href={adLibraryUrl} target="_blank" rel="noreferrer noopener" className="rounded-lg bg-white/20 px-2.5 py-1">
+          {effectiveAdLibraryUrl && (
+            <a href={effectiveAdLibraryUrl} target="_blank" rel="noreferrer noopener" className="rounded-lg bg-white/20 px-2.5 py-1">
               {t("ads.watchOnMeta")}
             </a>
           )}

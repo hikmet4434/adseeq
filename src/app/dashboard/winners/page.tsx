@@ -49,6 +49,8 @@ export default async function WinnersPage({ searchParams }: { searchParams: Prom
     primaryText: isFree && index >= 6 ? (ad.primaryText ? `${ad.primaryText.slice(0, 90)}...` : null) : ad.primaryText,
     landingUrl: isFree ? null : ad.landingUrl,
     adLibraryUrl: isFree ? null : ad.productUrl,
+    externalAdId: isFree ? null : ad.externalAdId,
+    source: ad.source,
     mediaType: ad.mediaType,
     status: ad.status,
     daysRunning: ad.daysRunning,

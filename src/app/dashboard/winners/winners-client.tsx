@@ -230,6 +230,8 @@ export function WinnersClient({
     primaryText: string | null;
     landingUrl: string | null;
     adLibraryUrl: string | null;
+    externalAdId: string | null;
+    source: string;
     mediaType: string;
     status: string;
     daysRunning: number | null;
@@ -396,6 +398,8 @@ export function WinnersClient({
                 <AdCreativeMedia
                   creative={row.creative}
                   adLibraryUrl={row.adLibraryUrl}
+                  externalAdId={row.externalAdId}
+                  source={row.source}
                   className="h-44 w-full rounded-xl object-cover"
                 />
                 <div className="flex items-center justify-between gap-2 text-xs">

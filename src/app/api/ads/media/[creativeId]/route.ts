@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { currentUser } from "@/lib/auth/current-user";
 import { prisma } from "@/lib/db";
+import { buildCachedMediaResponse, cacheMediaFromUrl, readCachedMedia } from "@/lib/media-cache";
 import { fetchMedia, isExpiredSignedUrl, looksLikeImageUrl } from "@/lib/media-proxy";
 import { hizSiniriAsimi } from "@/lib/rate-limit";
 
@@ -47,6 +48,10 @@ async function handleMediaRequest(
     if (targetUrl.startsWith("/")) {
       return NextResponse.redirect(new URL(targetUrl, request.url));
     }
+    const cached = await readCachedMedia(creativeId, "poster");
+    if (cached) {
+      return buildCachedMediaResponse(cached, request.headers.get("range"), method);
+    }
     if (isExpiredSignedUrl(targetUrl)) {
       return NextResponse.json({ error: "MEDIA_EXPIRED" }, { status: 410 });
     }
@@ -56,6 +61,9 @@ async function handleMediaRequest(
         await upstream.body?.cancel();
         const expired = upstream.status === 403 || upstream.status === 404 || upstream.status === 410;
         return NextResponse.json({ error: expired ? "MEDIA_EXPIRED" : "MEDIA_UNAVAILABLE" }, { status: expired ? 410 : 502 });
+      }
+      if (method === "GET") {
+        void cacheMediaFromUrl(creativeId, "poster", targetUrl);
       }
       const headers = new Headers({
         "content-type": upstream.headers.get("content-type") || "image/jpeg",
@@ -76,6 +84,10 @@ async function handleMediaRequest(
   if (creative.url.startsWith("/")) {
     return NextResponse.redirect(new URL(creative.url, request.url));
   }
+  const cached = await readCachedMedia(creativeId, "video");
+  if (cached) {
+    return buildCachedMediaResponse(cached, request.headers.get("range"), method);
+  }
   if (looksLikeImageUrl(creative.url)) {
     return NextResponse.json({ error: "NOT_A_VIDEO" }, { status: 422 });
   }
@@ -95,6 +107,10 @@ async function handleMediaRequest(
     if (contentType.startsWith("image/") || contentType.startsWith("text/html")) {
       await upstream.body?.cancel();
       return NextResponse.json({ error: "NOT_A_VIDEO" }, { status: 422 });
+    }
+
+    if (method === "GET") {
+      void cacheMediaFromUrl(creativeId, "video", creative.url);
     }
 
     const headers = new Headers({

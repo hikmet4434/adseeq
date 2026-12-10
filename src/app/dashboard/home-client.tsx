@@ -21,6 +21,7 @@ export function DashboardHomeClient({
   counts: { ads: number; stores: number; landers: number; briefs: number; trackedBrands: number; savedAds: number };
   topWinners: Array<{
     id: string;
+    externalAdId: string | null;
     headline: string | null;
     daysRunning: number | null;
     source: string;
@@ -165,7 +166,7 @@ export function DashboardHomeClient({
           <div className="grid gap-4 sm:grid-cols-2">
             {topWinners.map((ad) => (
               <div key={ad.id} className="rounded-2xl border border-slate-100 p-3">
-                <AdCreativeMedia creative={ad.creative} adLibraryUrl={ad.productUrl} className="mb-3 h-32 w-full rounded-xl object-cover" />
+                <AdCreativeMedia creative={ad.creative} adLibraryUrl={ad.productUrl} externalAdId={ad.externalAdId} source={ad.source} className="mb-3 h-32 w-full rounded-xl object-cover" />
                 <div className="flex items-center justify-between gap-2">
                   <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-black text-emerald-700">
                     {ad.score}/100
