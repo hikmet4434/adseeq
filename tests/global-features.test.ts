@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import test from "node:test";
 import {
   analyzeStorefrontHtml,
@@ -346,5 +348,17 @@ test("analyzeWinningAd falls back to deterministic signal analysis when OPENAI_A
     assert.ok(res.landingPageReview.summary.includes("LED Face Sculptor"));
   } finally {
     if (prevOpenAi !== undefined) process.env.OPENAI_API_KEY = prevOpenAi;
+  }
+});
+
+test("prisma runtime scripts remain self-contained without ../src imports missing in Docker runner", () => {
+  const prismaDir = path.resolve(process.cwd(), "prisma");
+  for (const filename of ["seed-if-empty.ts", "seed.ts", "bootstrap-admins.ts"]) {
+    const content = fs.readFileSync(path.join(prismaDir, filename), "utf8");
+    assert.equal(
+      /\bfrom\s+["'](?:\.\.\/src|@\/)/.test(content),
+      false,
+      `${filename} must not import from ../src or @/ because Dockerfile runner does not copy src/`
+    );
   }
 });

@@ -1,8 +1,20 @@
 import { MediaType, PrismaClient } from "@prisma/client";
 import { spawn } from "node:child_process";
-import { looksLikeImageUrl } from "../src/lib/media-proxy";
 
 const prisma = new PrismaClient();
+
+function looksLikeImageUrl(value: string) {
+  try {
+    const parsed = new URL(value, "https://adseeq.com");
+    const host = parsed.hostname.toLowerCase();
+    if (host === "placehold.co" || host === "via.placeholder.com") return true;
+    const lowerPath = parsed.pathname.toLowerCase();
+    if (/\.(mp4|webm|mov|m4v|m3u8)$/i.test(lowerPath)) return false;
+    return /\.(jpe?g|png|webp|gif|svg|avif)$/i.test(lowerPath);
+  } catch {
+    return false;
+  }
+}
 
 const STUDIO_THUMBS = [
   "/images/landing/stream-smart-collar.png",
@@ -33,7 +45,8 @@ async function repairLegacyMedia() {
 
   const videoCreatives = await prisma.adCreative.findMany({
     where: { type: MediaType.VIDEO },
-    select: { id: true, url: true }
+    select: { id: true, url: true },
+    take: 5000
   });
   const mislabeledIds = videoCreatives.filter((row) => looksLikeImageUrl(row.url)).map((row) => row.id);
   if (mislabeledIds.length > 0) {
@@ -139,7 +152,11 @@ async function main() {
   ]);
 
   if (plans > 0 && users > 0 && ads > 0) {
-    await repairLegacyMedia();
+    try {
+      await repairLegacyMedia();
+    } catch (error) {
+      console.error("⚠️ Legacy media repair skipped:", error);
+    }
     console.log("✅ Database already seeded. Skipping demo seed.");
     return;
   }
